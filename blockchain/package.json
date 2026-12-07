@@ -1,0 +1,20 @@
+{
+  "name": "vantora-staking-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Solidity contracts for Vantora's testnet staking feature. Separate package from the Next.js app — not installed or built by it.",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia",
+    "node": "hardhat node"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.0.2",
+    "hardhat": "^2.22.5",
+    "dotenv": "^16.4.5",
+    "typescript": "^5.9.0",
+    "ts-node": "^10.9.2"
+  }
+}

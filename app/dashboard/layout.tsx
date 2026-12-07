@@ -5,6 +5,7 @@ const NAV = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/dashboard/lessons', label: 'My lessons' },
   { href: '/dashboard/signals', label: 'Signals' },
+  { href: '/dashboard/staking', label: 'Staking (testnet)' },
   { href: '/dashboard/team', label: 'My team' },
   { href: '/dashboard/commissions', label: 'Commissions' },
   { href: '/dashboard/withdrawals', label: 'Withdrawals' },
