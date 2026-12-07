@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /admin/
+Disallow: /checkout/
+Disallow: /api/
+
+Sitemap: https://vantoraacademy.com/sitemap.xml
