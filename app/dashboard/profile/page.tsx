@@ -1,4 +1,5 @@
 import { Notice } from '@/components/AuthShell';
+import SubmitButton from '@/components/SubmitButton';
 import { requireMember } from '@/lib/auth';
 import { updateProfile } from './actions';
 
@@ -28,7 +29,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <input id="trc20_wallet" name="trc20_wallet" defaultValue={profile.trc20_wallet ?? ''} placeholder="T…" autoComplete="off" spellCheck={false} />
           <span className="small">Commissions are paid here. Check it carefully: payments to a wrong address can't be recovered.</span>
         </div>
-        <button className="btn btn-navy" type="submit" style={{ alignSelf: 'flex-start' }}>Save changes</button>
+        <SubmitButton className="btn btn-navy" style={{ alignSelf: 'flex-start' }} pendingLabel="Saving…">Save changes</SubmitButton>
       </form>
       <div className="card">
         <b>Referral code</b>

@@ -1,4 +1,5 @@
 import AuthShell, { Notice } from '@/components/AuthShell';
+import SubmitButton from '@/components/SubmitButton';
 import { resetPassword } from '../actions';
 
 export const metadata = { title: 'New password – Vantora' };
@@ -14,7 +15,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
           <label htmlFor="password">New password</label>
           <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
         </div>
-        <button className="btn btn-navy" type="submit" style={{ alignSelf: 'flex-start' }}>Save password</button>
+        <SubmitButton className="btn btn-navy" style={{ alignSelf: 'flex-start' }} pendingLabel="Saving…">Save password</SubmitButton>
       </form>
     </AuthShell>
   );

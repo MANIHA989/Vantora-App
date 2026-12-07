@@ -1,4 +1,5 @@
 import AuthShell, { Notice } from '@/components/AuthShell';
+import SubmitButton from '@/components/SubmitButton';
 import { forgotPassword } from '../actions';
 
 export const metadata = { title: 'Forgot password – Vantora' };
@@ -14,7 +15,7 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="email" required />
         </div>
-        <button className="btn btn-navy" type="submit" style={{ alignSelf: 'flex-start' }}>Send reset link</button>
+        <SubmitButton className="btn btn-navy" style={{ alignSelf: 'flex-start' }} pendingLabel="Sending…">Send reset link</SubmitButton>
         <a className="small" href="/login">Back to log in</a>
       </form>
     </AuthShell>

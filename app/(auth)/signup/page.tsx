@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import AuthShell, { Notice } from '@/components/AuthShell';
+import SubmitButton from '@/components/SubmitButton';
 import { signup } from '../actions';
 
 export const metadata = { title: 'Sign up – Vantora' };
@@ -50,7 +51,7 @@ export default async function SignupPage({ searchParams }: {
         <label className="opt" style={{ fontWeight: 400 }}>
           <input name="agree" type="checkbox" required /> I am 18 or older and agree to the <a href="/legal#terms">terms</a> and <a href="/legal#risk">risk warning</a>.
         </label>
-        <button className="btn btn-gold" type="submit" style={{ alignSelf: 'flex-start' }}>Create account</button>
+        <SubmitButton className="btn btn-gold" style={{ alignSelf: 'flex-start' }} pendingLabel="Creating account…">Create account</SubmitButton>
         <p className="small">Already a member? <a href="/login">Log in</a></p>
       </form>
     </AuthShell>
