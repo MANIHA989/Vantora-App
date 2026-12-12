@@ -244,3 +244,44 @@ article.lesson li{margin-bottom:6px}
 .signal-status{font-size:13px;color:var(--muted);margin-left:auto}
 .signal-levels{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
 .signal-notes{font-size:14px;color:var(--muted);margin:0}
+/* small utility classes referenced across the notifications pages that had
+   no definition yet (dash-card/muted/form-error) - additive only, nothing
+   existing is changed */
+.dash-card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,32px)}
+/* alias for a button variant used by the notifications history list
+   (Mark all read) with no rule yet */
+.btn-outline{border-color:var(--navy);color:var(--navy);background:transparent}
+.muted{color:var(--muted);font-size:15px}
+.form-error{color:#A11D1D;font-size:13px}
+.trading-empty{border:1px dashed var(--line);border-radius:14px;padding:36px 24px;text-align:center;color:var(--muted)}
+
+/* ---- Notifications (bell, dropdown, history list) ---- */
+.notif-bell-wrap{position:relative;padding:0 12px 10px}
+.notif-bell{position:relative;background:var(--navy2);border:1px solid #243a66;color:#E4E8F0;border-radius:8px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}
+.notif-bell:hover{background:#1A3160}
+.notif-badge{position:absolute;top:-6px;right:-6px;background:var(--gold);color:var(--gold-ink);font-size:11px;font-weight:700;border-radius:999px;min-width:18px;height:18px;padding:0 4px;display:flex;align-items:center;justify-content:center;line-height:1}
+.notif-dropdown{position:absolute;top:48px;left:0;width:340px;max-width:88vw;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(11,27,58,.22);z-index:40;display:flex;flex-direction:column;overflow:hidden}
+.notif-dropdown-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.notif-markall{background:none;border:none;color:var(--indigo,#4F46E5);font-size:13px;cursor:pointer;padding:4px}
+.notif-markall:hover{text-decoration:underline}
+.notif-dropdown-body{max-height:360px;overflow-y:auto;display:flex;flex-direction:column}
+.notif-viewall{display:block;text-align:center;padding:12px;font-size:13px;color:var(--indigo,#4F46E5);text-decoration:none;border-top:1px solid var(--line)}
+.notif-viewall:hover{background:var(--indigo-soft,#EEF0FD)}
+.notif-card{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;text-decoration:none;color:inherit;border-bottom:1px solid var(--line);cursor:pointer;background:var(--white);transition:background .15s}
+.notif-card:last-child{border-bottom:none}
+.notif-card:hover{background:var(--paper)}
+.notif-card.unread{background:var(--indigo-soft,#EEF0FD)}
+.notif-icon{font-size:18px;line-height:1;flex-shrink:0;margin-top:2px}
+.notif-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.notif-title{font-weight:600;font-size:13.5px;color:var(--ink)}
+.notif-body{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.notif-time{font-size:11.5px;color:var(--muted)}
+.notif-dot{width:8px;height:8px;border-radius:999px;background:var(--gold);flex-shrink:0;margin-top:6px}
+.notif-empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13.5px}
+.notif-error{color:#A11D1D}
+.notif-history{display:flex;flex-direction:column;gap:14px}
+.notif-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.notif-history-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.notif-history-list .notif-card{border-radius:0}
+
+@media (max-width:820px){.notif-bell-wrap{padding:0}.notif-dropdown{left:auto;right:0}}

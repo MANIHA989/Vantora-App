@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { requireMember } from '@/lib/auth';
+import NotificationBell from '@/components/notifications/NotificationBell';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard' },
@@ -20,6 +21,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <nav className="dash-nav" aria-label="Member menu">
         <a className="logo" href="/"><span className="logo-mark" aria-hidden="true">V</span>Vantora</a>
         <span className="dash-who">{profile.full_name || profile.email}</span>
+        <div className="dash-bell-wrap"><NotificationBell historyHref="/dashboard/notifications" /></div>
         {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
         {SOON.map((s) => <span key={s} className="dash-soon">{s} <small>soon</small></span>)}
         {profile.role === 'admin' && <a href="/admin">Admin panel</a>}
