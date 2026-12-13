@@ -31,6 +31,44 @@ export type CreatePaymentResult = {
   payment_status: string;
 };
 
+// The subset of NOWPayments' payment-object fields this app treats as
+// authoritative for verifying a payment. Deliberately excludes
+// outcome_amount/outcome_currency: those describe what lands in the
+// merchant's configured payout ("Outcome Wallet") currency after
+// NOWPayments' own conversion and fees - a separate, unconfigured concern
+// here. pay_amount/pay_currency/actually_paid describe what the customer
+// was asked to send and what they actually sent, in the same currency,
+// which is what order verification needs (see migration
+// 20261213_12_payment_verification_hardening.sql for the full rationale).
+export type AuthoritativePaymentStatus = {
+  payment_id: string | number;
+  payment_status: string;
+  pay_amount: number;
+  pay_currency: string;
+  actually_paid: number;
+  order_id?: string;
+};
+
+// Normalizes a payment_id to the string form the orders table (and every
+// RPC parameter below) expects. NOWPayments' JSON sometimes represents
+// this as a bare number (e.g. `"payment_id":5077125051`); comparing a
+// number to our stored text column with `!==`/`<>` would never match.
+export function normalizePaymentId(id: string | number): string {
+  return String(id);
+}
+
+// The single, shared rule for whether a payment may ever grant benefits:
+// only an exact 'finished' status. Used identically by the webhook path
+// and the member "check status" path so neither can drift from the other
+// (see lib/checkout.ts / app/api/nowpayments/webhook/route.ts /
+// app/checkout/actions.ts). This is a pure read of the field - it does
+// NOT itself verify amount, currency or payment identity; those are
+// re-verified independently, inside the database, by
+// confirm_order_payment().
+export function isPaymentFinished(status: string): boolean {
+  return status === 'finished';
+}
+
 // Creates a payment request for an order. priceUsd is the package price in
 // whole US dollars (e.g. 49 for $49). orderId is our own orders.id (uuid),
 // sent to NOWPayments as order_id so the webhook can match it back up.
@@ -63,7 +101,7 @@ export async function createPayment(opts: {
   return res.json();
 }
 
-export async function getPaymentStatus(paymentId: string) {
+export async function getPaymentStatus(paymentId: string): Promise<AuthoritativePaymentStatus> {
   const res = await fetch(`${base()}/payment/${paymentId}`, {
     headers: { 'x-api-key': apiKey() },
   });
