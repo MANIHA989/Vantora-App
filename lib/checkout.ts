@@ -74,51 +74,34 @@ export async function beginCheckout(
 // split either way. Shared by the NOWPayments webhook and the manual
 // "check now" fallback for local testing. Safe to call more than once for
 // the same order - it no-ops if the order is already marked paid.
+//
+// The order-status transition and every downstream grant (entitlement /
+// signal subscription / commissions) happen atomically inside a single
+// database transaction, via the confirm_order_payment() RPC
+// (migration 20261213_07_atomic_payment_confirmation.sql). This closes a
+// race between this function's two callers (the webhook and the member-
+// facing "check now" action): previously, a read-check-write done here in
+// application code let two concurrent calls both see "not yet paid" before
+// either committed, and both then run the granting logic - for signal-plan
+// orders this created two separate subscription rows (double duration
+// granted for one payment). Locking the order row for the whole operation
+// closes that window, and a failure partway through now rolls back the
+// status transition too, so a failed grant never leaves an order stuck
+// "paid" with something missing - it stays retryable.
 export async function markOrderPaid(orderId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const admin = createAdminClient();
 
-  const { data: order } = await admin
-    .from('orders')
-    .select('id, member_id, package_id, signal_plan_id, status')
-    .eq('id', orderId)
-    .maybeSingle();
+  const { data, error } = await admin.rpc('confirm_order_payment', { p_order_id: orderId });
 
-  if (!order) return { ok: false, error: 'Order not found.' };
-  if (order.status === 'paid') return { ok: true };
-
-  await admin
-    .from('orders')
-    .update({ status: 'paid', paid_at: new Date().toISOString() })
-    .eq('id', order.id);
-
-  if (order.package_id) {
-    const { data: pkg } = await admin.from('packages').select('tier').eq('id', order.package_id).single<{ tier: number }>();
-    if (!pkg) return { ok: false, error: 'Package not found for this order.' };
-
-    // Grant or upgrade the entitlement. Never downgrade a member who already
-    // has a higher tier than what this order paid for.
-    const { data: existing } = await admin
-      .from('entitlements')
-      .select('tier')
-      .eq('member_id', order.member_id)
-      .maybeSingle<{ tier: number }>();
-
-    if (!existing || pkg.tier > existing.tier) {
-      await admin.from('entitlements').upsert(
-        { member_id: order.member_id, tier: pkg.tier, order_id: order.id, updated_at: new Date().toISOString() },
-        { onConflict: 'member_id' },
-      );
-    }
-  } else if (order.signal_plan_id) {
-    const { error: grantError } = await admin.rpc('grant_signal_subscription', { p_order_id: order.id });
-    if (grantError) {
-      console.error('grant_signal_subscription failed', grantError);
-      return { ok: false, error: 'Could not activate the signals subscription.' };
-    }
+  if (error) {
+    console.error('confirm_order_payment failed', error);
+    return { ok: false, error: 'Could not confirm this payment. Please try again.' };
   }
 
-  const { error: commissionError } = await admin.rpc('credit_commissions_for_order', { p_order_id: order.id });
-  if (commissionError) console.error('credit_commissions_for_order failed', commissionError);
+  const result = data as { ok: boolean; error?: string; already_paid?: boolean } | null;
+  if (!result?.ok) {
+    return { ok: false, error: result?.error || 'Could not confirm this payment.' };
+  }
 
   return { ok: true };
 }
