@@ -9,6 +9,7 @@ const NAV = [
   { href: '/admin/signals', label: 'Signals' },
   { href: '/admin/withdrawals', label: 'Withdrawals' },
   { href: '/admin/pools', label: 'Ranks & pools' },
+  { href: '/admin/trading', label: 'Trading' },
 ];
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {

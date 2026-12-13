@@ -244,16 +244,63 @@ article.lesson li{margin-bottom:6px}
 .signal-status{font-size:13px;color:var(--muted);margin-left:auto}
 .signal-levels{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
 .signal-notes{font-size:14px;color:var(--muted);margin:0}
-/* small utility classes referenced across the notifications pages that had
-   no definition yet (dash-card/muted/form-error) - additive only, nothing
+
+/* small utility classes referenced across the admin area that had no
+   definition yet (dash-card/muted/form-error) - additive only, nothing
    existing is changed */
 .dash-card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,32px)}
-/* alias for a button variant used by the notifications history list
-   (Mark all read) with no rule yet */
+/* aliases for two more button variants already referenced elsewhere in
+   the admin area (WithdrawalRow.tsx, PoolPeriodForm.tsx) with no rule */
 .btn-outline{border-color:var(--navy);color:var(--navy);background:transparent}
+.btn-primary{background:var(--navy);color:var(--white)}
+.btn-primary:hover{background:var(--navy2)}
 .muted{color:var(--muted);font-size:15px}
 .form-error{color:#A11D1D;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;text-transform:capitalize;white-space:nowrap}
+
+/* trading panel - a dark navy/indigo fintech accent layered on the
+   existing navy/gold palette, scoped to .trading so it never touches
+   any other admin page */
+.trading{--indigo:#4F46E5;--indigo-soft:#EEF0FD}
+.trading h1{display:flex;align-items:center;gap:10px}
+.trading-sub{color:var(--muted);font-size:15px;margin:4px 0 24px}
+.trading-stats{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin-bottom:28px}
+.trading-stat{border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:6px;background:var(--navy);color:var(--white);border:1px solid var(--navy2)}
+.trading-stat.light{background:var(--white);color:var(--ink);border-color:var(--line)}
+.trading-stat .label{font-size:13px;color:var(--on-navy);font-weight:600}
+.trading-stat.light .label{color:var(--muted)}
+.trading-stat .value{font:700 28px "Space Grotesk",sans-serif}
+.trading-stat .sub{font-size:12px;color:var(--on-navy)}
+.trading-stat.light .sub{color:var(--muted)}
+.trading-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:24px}
+.trading-tabs a{padding:10px 16px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;border:1px solid transparent;border-bottom:none;margin-bottom:-1px}
+.trading-tabs a:hover{color:var(--ink);background:var(--paper)}
+.trading-tabs a[aria-current=page]{color:var(--navy);border-color:var(--line);background:var(--white)}
+.badge-active{background:#EEF7F1;color:#2E7D4F}
+.badge-capped{background:var(--indigo-soft,#EEF0FD);color:var(--indigo,#4F46E5)}
+.badge-closed{background:#F0F0F0;color:#5A5A5A}
+.badge-draft{background:#F0F0F0;color:#5A5A5A}
+.badge-posted{background:#EEF7F1;color:#2E7D4F}
+.badge-reversed{background:#FBEFEF;color:#A11D1D}
+.badge-unverified{background:#FDF4E3;color:#8A6508}
+.badge-verified{background:#EEF7F1;color:#2E7D4F}
+.badge-rejected{background:#FBEFEF;color:#A11D1D}
+.badge-paused{background:#FDF4E3;color:#8A6508}
+.badge-pending_payment{background:#FDF4E3;color:#8A6508}
+.badge-confirmed{background:#EEF7F1;color:#2E7D4F}
+.badge-cancelled{background:#F0F0F0;color:#5A5A5A}
+.badge-force{background:#FBEFEF;color:#A11D1D}
+.badge-normal{background:#EEF7F1;color:#2E7D4F}
 .trading-empty{border:1px dashed var(--line);border-radius:14px;padding:36px 24px;text-align:center;color:var(--muted)}
+.trading-recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.trading-recent li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.trading-recent li:last-child{border-bottom:0}
+.trading-recent time{color:var(--muted);font-size:12px;white-space:nowrap}
+.confirm-box{border:1px solid var(--gold);background:var(--gold-soft);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;max-width:460px}
+.confirm-box.danger{border-color:#A11D1D;background:#FBEFEF}
+.confirm-box p{font-size:14px;margin:0}
+.cap-bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.cap-bar>span{display:block;height:100%;background:var(--indigo,#4F46E5)}
 
 /* ---- Notifications (bell, dropdown, history list) ---- */
 .notif-bell-wrap{position:relative;padding:0 12px 10px}
