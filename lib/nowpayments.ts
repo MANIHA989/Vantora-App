@@ -1,6 +1,15 @@
 // Thin client for the NOWPayments API (sandbox or live - picked by env vars).
 // SERVER CODE ONLY: uses the secret API key.
 
+import { timingSafeEqual } from 'node:crypto';
+
+// HMAC-SHA512 hex-encoded is always exactly 128 lowercase/uppercase hex chars
+// (64 bytes). Validating this BEFORE any comparison does two things: it lets
+// us build two equal-length Buffers for timingSafeEqual (which throws on a
+// length mismatch), and it safely short-circuits malformed/wrong-length
+// signatures without ever reaching the crypto comparison.
+const HEX_SHA512_SIG_RE = /^[0-9a-f]{128}$/i;
+
 const SANDBOX_BASE = 'https://api-sandbox.nowpayments.io/v1';
 const LIVE_BASE = 'https://api.nowpayments.io/v1';
 
@@ -69,6 +78,13 @@ export async function verifyIpnSignature(rawBody: unknown, signature: string | n
   const secret = process.env.NOWPAYMENTS_IPN_SECRET;
   if (!secret || !signature) return false;
 
+  // Reject anything that isn't a well-formed 128-char hex string up front -
+  // safely handles missing/empty/malformed/wrong-length signatures before
+  // any buffer is built for comparison (audit finding F-4: this used to be
+  // implicitly "handled" only because `===` would just be false; now it's
+  // an explicit, fail-closed check required by timingSafeEqual below).
+  if (!HEX_SHA512_SIG_RE.test(signature)) return false;
+
   const sorted = sortKeysDeep(rawBody);
   const payload = JSON.stringify(sorted);
 
@@ -81,10 +97,15 @@ export async function verifyIpnSignature(rawBody: unknown, signature: string | n
     ['sign'],
   );
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
-  const hex = Array.from(new Uint8Array(sig))
+  const expectedHex = Array.from(new Uint8Array(sig))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return hex === signature;
+
+  // Audit finding F-4 fix: constant-time comparison instead of `===`. Both
+  // buffers are guaranteed exactly 64 bytes here - expectedHex is always a
+  // 128-char hex string (SHA-512 output), and `signature` already matched
+  // HEX_SHA512_SIG_RE above - so timingSafeEqual never throws.
+  return timingSafeEqual(Buffer.from(expectedHex, 'hex'), Buffer.from(signature, 'hex'));
 }
 
 function sortKeysDeep(value: unknown): unknown {
