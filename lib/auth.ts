@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
 
 export type Profile = {
   id: string;
@@ -23,14 +22,13 @@ export async function requireMember(nextPath = '/dashboard') {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single<Profile>();
   if (!profile) redirect('/login?error=' + encodeURIComponent('Your profile could not be loaded. Please contact support.'));
 
-  // Lazily flips any commissions whose refund-window hold has matured into
-  // spendable balance. Cheap no-op when nothing has matured yet; there's no
-  // real cron on a laptop-hosted site, so this piggybacks on page loads.
-  try {
-    await createAdminClient().rpc('release_available_commissions');
-  } catch {
-    // Non-fatal - balance will just catch up on the next page load.
-  }
+  // F-8 (audit finding): commission release used to run here, on every
+  // page load, with a silently-swallowed error. It now runs on a schedule
+  // instead - see app/api/cron/release-commissions/route.ts - so a matured
+  // commission may take up to that schedule's interval to appear, rather
+  // than appearing on the member's very next click. Not reverted without
+  // deliberately reintroducing the reliability/visibility problem this was
+  // meant to fix.
 
   return { supabase, user, profile };
 }

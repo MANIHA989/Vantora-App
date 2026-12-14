@@ -177,7 +177,10 @@ export default async function AdminAllocationDetailPage({ params }: { params: Pr
       </h1>
       <p className="trading-sub">
         Opened {new Date(allocation.effective_from).toLocaleDateString()}
-        {allocation.closed_at ? ` · closed ${new Date(allocation.closed_at).toLocaleDateString()}` : ''}
+        {/* Newly discovered defect (this audit round): closed_at is also stamped by
+            pause_trading_allocation() on first pause, not only by closure - gate on
+            status too so a paused allocation isn't shown as "closed". */}
+        {allocation.status === 'closed' && allocation.closed_at ? ` · closed ${new Date(allocation.closed_at).toLocaleDateString()}` : ''}
       </p>
 
       <div className="trading-stats">

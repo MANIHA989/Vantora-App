@@ -115,7 +115,10 @@ export default async function MemberAllocationDetailPage({ params }: { params: P
         <Link href="/dashboard/trading/allocations">&larr; Back to my allocations</Link>
       </p>
       <h1>Allocation <code>{shortRef(allocation.id)}</code></h1>
-      <p className="trading-sub">Opened {new Date(allocation.effective_from).toLocaleDateString()}{allocation.closed_at ? ` · closed ${new Date(allocation.closed_at).toLocaleDateString()}` : ''}</p>
+      {/* Newly discovered defect (this audit round): closed_at is also stamped by
+          pause_trading_allocation() on first pause (not just by closure), so gating
+          on closed_at alone misreported a merely-paused allocation as "closed". */}
+      <p className="trading-sub">Opened {new Date(allocation.effective_from).toLocaleDateString()}{allocation.status === 'closed' && allocation.closed_at ? ` · closed ${new Date(allocation.closed_at).toLocaleDateString()}` : ''}</p>
 
       <div className="trading-stats">
         <div className="trading-stat">

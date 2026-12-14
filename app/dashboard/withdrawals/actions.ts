@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireMember } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 // Audit finding F-1 fix: the full check-then-reserve sequence (wallet set?
 // wallet-hold window? available balance vs minimum? already a pending
@@ -16,7 +17,24 @@ import { requireMember } from '@/lib/auth';
 // the same member (a double-click or two tabs can no longer both reserve
 // the same balance) without blocking any other member's request.
 export async function requestWithdrawal() {
-  const { supabase } = await requireMember('/dashboard/withdrawals');
+  const { supabase, user } = await requireMember('/dashboard/withdrawals');
+
+  // Audit finding F-1: an additional abuse-prevention layer only - keyed by
+  // the authenticated member's own id (never their IP or wallet), so it
+  // cannot be used to probe anything about other accounts. This does NOT
+  // replace or loosen request_withdrawal()'s own database-level guards
+  // (row lock, wallet-change hold window, single-pending-request
+  // constraint, balance checks) below - those still run unchanged and are
+  // still the actual source of truth for whether a withdrawal is valid.
+  // A generous limit: legitimate members essentially never submit this
+  // form many times in a few minutes (the single-pending-request guard
+  // already stops them succeeding more than once anyway); this mainly
+  // blunts a compromised-session script hammering the endpoint.
+  const rl = await checkRateLimit(supabase, `withdrawal_request:${user.id}`, 5, 600);
+  if (!rl.allowed) {
+    const waitMin = Math.max(1, Math.ceil(rl.retryAfterSeconds / 60));
+    return { ok: false, error: `Too many requests. Please wait about ${waitMin} minute${waitMin === 1 ? '' : 's'} and try again.` };
+  }
 
   const { data, error } = await supabase.rpc('request_withdrawal').single<{
     ok: boolean;

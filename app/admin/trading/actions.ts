@@ -403,7 +403,12 @@ export async function confirmPrincipalReturnPayment(
     const msg =
       data.error === 'exceeds_approved_amount' ? 'That payment would exceed the approved amount for this return.'
       : data.error === 'exceeds_outstanding_principal' ? 'That payment would exceed this allocation’s outstanding principal.'
-      : data.error === 'return_cancelled' ? 'This return was cancelled - it can no longer receive a payment confirmation.'
+      // F-14 (audit finding): a cancelled return never reaches this branch -
+      // confirm_principal_return_payment() RAISE EXCEPTIONs for that case
+      // (migration 20261213_11, line ~38), so it's reported via the `error`
+      // branch above (friendlyRpcError), not via `data.error`. That message
+      // is already human-readable, so nothing was silently hidden; this was
+      // dead code, removed rather than left to imply a path that can't run.
       : (data.error ?? 'Could not confirm this payment.');
     return { ok: false, error: msg };
   }

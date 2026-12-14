@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { verifyIpnSignature, isPaymentFinished, normalizePaymentId } from '@/lib/nowpayments';
 import { markOrderPaid } from '@/lib/checkout';
+import { checkRateLimit, clientIpFromHeaders, createAnonClientForRateLimit } from '@/lib/rate-limit';
 
 // NOWPayments calls this URL whenever a payment's status changes.
 // Only 'finished' ever grants benefits - 'confirmed' is an on-chain
@@ -18,6 +19,22 @@ import { markOrderPaid } from '@/lib/checkout';
 // 20261213_12_payment_verification_hardening.sql).
 
 export async function POST(request: NextRequest) {
+  // Audit finding F-1: a generous, IP-keyed cap purely to blunt a flood/DoS
+  // against this endpoint - NEVER a substitute for signature verification
+  // or payment re-verification below, both of which are completely
+  // unchanged. The limit (120/minute per IP) is deliberately high: it must
+  // never plausibly reject a legitimate NOWPayments retry (their own retry
+  // schedule is spaced minutes apart, not dozens of requests per minute
+  // from the same source), while still capping how much work a flood of
+  // requests from one IP can force this route to do. Checked before JSON
+  // parsing / signature verification so a flood of garbage requests is
+  // dropped as cheaply as possible.
+  const ip = clientIpFromHeaders(request.headers);
+  const rl = await checkRateLimit(createAnonClientForRateLimit(), `nowpayments_webhook:${ip}`, 120, 60);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
+
   const raw = await request.text();
   let body: {
     payment_id: string | number;
