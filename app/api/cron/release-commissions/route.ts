@@ -46,6 +46,12 @@ export async function GET(request: NextRequest) {
     if (error) throw error;
 
     const released = typeof data === 'number' ? data : 0;
+    // console.log always lands in Vercel's own runtime logs, independent of
+    // the system_events table (migration 20261214_16_system_events.sql is
+    // not yet applied to production, so logSystemEvent() below is currently
+    // a safe no-op). This line is the only thing that makes a successful
+    // cron run observable today.
+    console.log(`[cron:release-commissions] ok released=${released}`);
     if (released > 0) {
       await logSystemEvent(admin, 'background_job_success', 'Commission release cron ran', {
         context: { released_count: released },
@@ -53,6 +59,10 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.json({ ok: true, released });
   } catch (err) {
+    // Same reasoning as above: console.error is the only reliable failure
+    // signal until system_events exists in production. logSystemEvent is
+    // kept as-is (harmless no-op today, becomes real once F-9 lands).
+    console.error('[cron:release-commissions] failed', err instanceof Error ? err.message : err);
     await logSystemEvent(admin, 'commission_release_failure', 'release_available_commissions() failed', {
       context: { error: err instanceof Error ? err.message : String(err) },
     });
