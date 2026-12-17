@@ -31,6 +31,9 @@ export async function postSignal(formData: FormData) {
 export async function updateSignalStatus(id: number, status: string) {
   await requireAdmin('/admin/signals');
   const admin = createAdminClient();
-  await admin.from('signals').update({ status }).eq('id', id);
+  const { error } = await admin.from('signals').update({ status }).eq('id', id);
+  if (error) return { ok: false, error: 'Could not update status. Please try again.' };
+
   revalidatePath('/admin/signals');
+  return { ok: true };
 }

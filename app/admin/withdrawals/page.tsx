@@ -56,7 +56,7 @@ export default async function AdminWithdrawalsPage() {
                   <td data-l="Member">{w.profiles?.full_name || w.profiles?.email || '-'}</td>
                   <td data-l="Amount">{usd(w.amount_cents)}</td>
                   <td data-l="Wallet"><code style={{ fontSize: 12 }}>{w.wallet}</code></td>
-                  <td data-l="Status" style={{ textTransform: 'capitalize' }}>{w.status}</td>
+                  <td data-l="Status"><span className={`badge badge-${w.status}`}>{w.status}</span></td>
                   <td data-l="Action"><WithdrawalRow id={w.id} status={w.status} /></td>
                 </tr>
               ))}
@@ -86,7 +86,7 @@ export default async function AdminWithdrawalsPage() {
                   <td data-l="Date">{new Date(w.created_at).toLocaleDateString()}</td>
                   <td data-l="Member">{w.profiles?.full_name || w.profiles?.email || '-'}</td>
                   <td data-l="Amount">{usd(w.amount_cents)}</td>
-                  <td data-l="Status" style={{ textTransform: 'capitalize' }}>{w.status}</td>
+                  <td data-l="Status"><span className={`badge badge-${w.status}`}>{w.status}</span></td>
                   <td data-l="Details" style={{ fontSize: 12 }}>{w.status === 'sent' ? w.tx_hash : w.reason}</td>
                 </tr>
               ))}

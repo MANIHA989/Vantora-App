@@ -291,6 +291,20 @@ article.lesson li{margin-bottom:6px}
 .badge-cancelled{background:#F0F0F0;color:#5A5A5A}
 .badge-force{background:#FBEFEF;color:#A11D1D}
 .badge-normal{background:#EEF7F1;color:#2E7D4F}
+/* orders, withdrawals, commissions, payment reviews - same pill pattern
+   as the trading badges above, added so these areas stop rendering plain
+   unstyled status text (see docs/ui notes: Phase 5 consistency pass) */
+.badge-pending{background:#FDF4E3;color:#8A6508}
+.badge-paid{background:#EEF7F1;color:#2E7D4F}
+.badge-expired{background:#F0F0F0;color:#5A5A5A}
+.badge-refunded{background:#F0F0F0;color:#5A5A5A}
+.badge-payment_review{background:#FDF4E3;color:#8A6508}
+.badge-requested{background:#FDF4E3;color:#8A6508}
+.badge-approved{background:var(--indigo-soft,#EEF0FD);color:var(--indigo,#4F46E5)}
+.badge-sent{background:#EEF7F1;color:#2E7D4F}
+.badge-available{background:#EEF7F1;color:#2E7D4F}
+.badge-resolved_granted{background:#EEF7F1;color:#2E7D4F}
+.badge-resolved_rejected{background:#FBEFEF;color:#A11D1D}
 .trading-empty{border:1px dashed var(--line);border-radius:14px;padding:36px 24px;text-align:center;color:var(--muted)}
 .trading-recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .trading-recent li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}

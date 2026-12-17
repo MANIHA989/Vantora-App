@@ -69,9 +69,7 @@ export default async function WithdrawalsPage() {
                 <tr key={w.id}>
                   <td data-l="Date">{new Date(w.created_at).toLocaleDateString()}</td>
                   <td data-l="Amount">{usd(w.amount_cents)}</td>
-                  <td data-l="Status" style={{ textTransform: 'capitalize' }}>
-                    {w.status === 'rejected' ? <span style={{ color: '#A11D1D' }}>Rejected</span> : w.status === 'sent' ? <span style={{ color: '#2E7D4F', fontWeight: 600 }}>Sent</span> : w.status}
-                  </td>
+                  <td data-l="Status"><span className={`badge badge-${w.status}`}>{w.status}</span></td>
                   <td data-l="Details">
                     {w.status === 'sent' && w.tx_hash ? <span style={{ fontSize: 12 }}>{w.tx_hash}</span> : w.status === 'rejected' && w.reason ? w.reason : '-'}
                   </td>

@@ -105,7 +105,7 @@ export default async function AdminOrdersPage() {
                 <td data-l="Member">{o.profiles?.email ?? '-'}</td>
                 <td data-l="Package">{o.packages?.name ?? '-'}</td>
                 <td data-l="Amount">{usd(o.amount_cents)}</td>
-                <td data-l="Status" style={{ textTransform: 'capitalize' }}>{o.status}</td>
+                <td data-l="Status"><span className={`badge badge-${o.status}`}>{o.status.replace('_', ' ')}</span></td>
                 <td data-l="Paid">{o.paid_at ? new Date(o.paid_at).toLocaleDateString() : '-'}</td>
               </tr>
             ))}

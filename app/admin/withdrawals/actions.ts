@@ -7,8 +7,15 @@ import { createAdminClient } from '@/lib/supabase/admin';
 export async function approveWithdrawal(id: string) {
   const { profile } = await requireAdmin('/admin/withdrawals');
   const admin = createAdminClient();
-  await admin.from('withdrawals').update({ status: 'approved', processed_by: profile.id }).eq('id', id).eq('status', 'requested');
+  const { error } = await admin
+    .from('withdrawals')
+    .update({ status: 'approved', processed_by: profile.id })
+    .eq('id', id)
+    .eq('status', 'requested');
+  if (error) return { ok: false, error: 'Could not approve. Please try again.' };
+
   revalidatePath('/admin/withdrawals');
+  return { ok: true };
 }
 
 // Marks a withdrawal as actually sent (after you've manually sent the USDT

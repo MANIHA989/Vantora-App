@@ -79,13 +79,13 @@ export default async function CommissionsPage() {
                   <td data-l="Rate">{(c.rate_bp / 100).toFixed(2)}%</td>
                   <td data-l="Amount">{usd(c.amount_cents)}</td>
                   <td data-l="Status">
-                    {c.status === 'pending' ? (
-                      <span>Holding until {new Date(c.available_at).toLocaleDateString()}</span>
-                    ) : c.status === 'available' ? (
-                      <span style={{ color: '#2E7D4F', fontWeight: 600 }}>Available</span>
-                    ) : (
-                      <span className="muted">Reversed</span>
-                    )}
+                    <span className={`badge badge-${c.status}`}>
+                      {c.status === 'pending'
+                        ? `Holding until ${new Date(c.available_at).toLocaleDateString()}`
+                        : c.status === 'available'
+                          ? 'Available'
+                          : 'Reversed'}
+                    </span>
                   </td>
                 </tr>
               ))}

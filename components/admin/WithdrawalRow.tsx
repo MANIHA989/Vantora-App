@@ -14,9 +14,11 @@ export default function WithdrawalRow({ id, status }: { id: string; status: stri
   const [error, setError] = useState<string | null>(null);
 
   function approve() {
+    setError(null);
     startPending(async () => {
-      await approveWithdrawal(id);
-      router.refresh();
+      const res = await approveWithdrawal(id);
+      if (!res.ok) setError(res.error ?? 'Could not approve. Please try again.');
+      else router.refresh();
     });
   }
 
@@ -43,7 +45,7 @@ export default function WithdrawalRow({ id, status }: { id: string; status: stri
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 200 }}>
         <input placeholder="Transaction hash" value={txHash} onChange={(e) => setTxHash(e.target.value)} style={{ fontSize: 12 }} />
         <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn btn-gold" onClick={send} disabled={pending}>Confirm sent</button>
+          <button type="button" className="btn btn-gold" onClick={send} disabled={pending}>{pending ? 'Confirming…' : 'Confirm sent'}</button>
           <button type="button" className="btn btn-outline" onClick={() => setShowSendForm(false)}>Cancel</button>
         </div>
         {error && <span className="form-error">{error}</span>}
@@ -56,7 +58,7 @@ export default function WithdrawalRow({ id, status }: { id: string; status: stri
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 200 }}>
         <input placeholder="Reason (shown to member)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ fontSize: 12 }} />
         <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn btn-outline" onClick={reject} disabled={pending} style={{ color: '#A11D1D' }}>Confirm reject</button>
+          <button type="button" className="btn btn-outline" onClick={reject} disabled={pending} style={{ color: '#A11D1D' }}>{pending ? 'Rejecting…' : 'Confirm reject'}</button>
           <button type="button" className="btn btn-outline" onClick={() => setShowRejectForm(false)}>Cancel</button>
         </div>
         {error && <span className="form-error">{error}</span>}
@@ -65,12 +67,17 @@ export default function WithdrawalRow({ id, status }: { id: string; status: stri
   }
 
   return (
-    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-      {status === 'requested' && (
-        <button type="button" className="btn btn-outline" onClick={approve} disabled={pending}>Approve</button>
-      )}
-      <button type="button" className="btn btn-gold" onClick={() => setShowSendForm(true)} disabled={pending}>Mark sent</button>
-      <button type="button" className="btn btn-outline" onClick={() => setShowRejectForm(true)} disabled={pending} style={{ color: '#A11D1D' }}>Reject</button>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {status === 'requested' && (
+          <button type="button" className="btn btn-outline" onClick={approve} disabled={pending}>
+            {pending ? 'Approving…' : 'Approve'}
+          </button>
+        )}
+        <button type="button" className="btn btn-gold" onClick={() => setShowSendForm(true)} disabled={pending}>Mark sent</button>
+        <button type="button" className="btn btn-outline" onClick={() => setShowRejectForm(true)} disabled={pending} style={{ color: '#A11D1D' }}>Reject</button>
+      </div>
+      {error && <span className="form-error">{error}</span>}
     </div>
   );
 }
