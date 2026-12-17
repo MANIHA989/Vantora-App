@@ -117,6 +117,22 @@ export default function PoolCard({
       if (amount <= 0n) { setError('Enter an amount greater than zero.'); return; }
       if (amount > walletBalance) { setError('That is more than your wallet balance.'); return; }
 
+      // The contract resets the lock timer on the WHOLE balance on every
+      // stake() call, including top-ups - it does not start a separate
+      // timer for just the new portion (see VantoraStaking.sol's own
+      // NatSpec comment on `stake`, which asks for this to be made
+      // explicit in the UI). If the user already has a stake here,
+      // confirm before re-locking it all.
+      if (userAmount > 0n) {
+        const alreadyUnlocked = unlockAt <= now;
+        const confirmed = window.confirm(
+          alreadyUnlocked
+            ? 'You already have a stake in this pool. Adding to it will re-lock your ENTIRE balance (existing + new) for the full lock period again, starting now. Continue?'
+            : 'You already have a stake in this pool. Adding to it will restart the lock period for your ENTIRE balance (existing + new), not just the new amount. Continue?',
+        );
+        if (!confirmed) return;
+      }
+
       await withSigner(async (signer) => {
         const stakingAddr = await staking.getAddress();
         if (allowance < amount) {
