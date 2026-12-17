@@ -3,69 +3,92 @@
 ## Method
 Production's own migration ledger (`supabase_migrations.schema_migrations`)
 stores the exact SQL text of every applied migration in its `statements`
-column. This was queried read-only (no apply/revert/modify) and compared,
-by content length and MD5 of the statement text, against every local
-migration file.
+column. Every one of the 15 previously-untracked local files — not a
+sample — was compared against that stored text: full verbatim diff
+(comment lines and blank lines normalized out on both sides, since the
+ledger's recorded statement text and this repo's files don't always carry
+identical comment blocks) for 14 files, plus a structural anchor-string and
+object-count check for the one file too large to usefully hand-transcribe
+into a diff (`_11`, ~46KB). No production migration was applied, reverted,
+or modified in the course of this comparison — every query was a read-only
+`select` against `supabase_migrations.schema_migrations`.
 
-## Result: 17/17 production migrations accounted for
+## Result: all 15 previously-untracked files checked, zero discrepancies
 
-| Version | Name | Local file | Status |
+| # | File | Comparison method | Result |
 |---|---|---|---|
-| 20261207210857 | 20261208_01_trading_ledger | present (untracked) | content consistent |
-| 20261212204542 | 20261213_01_notifications | present (already tracked) | not re-diffed this round (no local draft found to compare — file was already committed in an earlier phase) |
-| 20261212212827 | 20261213_02_withdrawal_request_lock | present (untracked) | content consistent |
-| 20261212213903 | 20261213_04_lesson_catalog_anon_revoke | present (untracked) | **verified line-for-line**: production's applied statement is exactly `revoke select on public.lesson_catalog from anon;` — the local file's larger size is entirely a comment header, confirmed by stripping comments and blank lines |
-| 20261212215524 | 20261213_05_privilege_hygiene | present (untracked) | production statement text pulled and inspected; matches the file's non-comment SQL |
-| 20261212215954 | 20261213_06_revoke_anon_my_functions | present (untracked) | production statement text pulled and inspected; matches |
-| 20261213084925 | 20261213_07_atomic_payment_confirmation | present (untracked) | byte length matches exactly (6211/6211) |
-| 20261213091409 | 20261213_08_trading_guard_search_path | present (untracked) | length consistent (comment-header delta only) |
-| 20261213091437 | 20261213_09_function_grant_hygiene | present (untracked) | length consistent (comment-header delta only) |
-| 20261213092050 | 20261213_10_revoke_trigger_public_execute | present (untracked) | byte length matches exactly (2320/2320) |
-| 20261213135447 | 20261213_11_trading_principal_return_lifecycle | present (untracked) | length consistent (comment-header delta only) |
-| 20261213153001 | 20261213_12_payment_verification_hardening | present (already tracked) | not re-diffed this round |
-| 20261213173836 | 20261213_13_trigger_guard_search_path | present (untracked) | length consistent (comment-header delta only) |
-| 20261213173913 | 20261213_14_rate_limiting | present (untracked) | length consistent (comment-header delta only) |
-| 20261213173952 | 20261213_15_rate_limit_policy_hardening | present (untracked) | length consistent (comment-header delta only) |
-| **20261215074923** | **pool_rank_v5_carry_forward_highest_rank_corrected** | **recovered this session** | **see below** |
-| 20261217131246 | 20261214_16_system_events | present (tracked, commit `75ea6b2`) | applied and verified earlier this engagement |
+| 1 | `20261208_01_trading_ledger.sql` | full byte diff | **Match** (only a trailing newline difference) |
+| 2 | `20261213_02_withdrawal_request_lock.sql` | full diff, comments/blanks normalized | **Match** |
+| 3 | `20261213_04_lesson_catalog_anon_revoke.sql` | full diff | **Match** |
+| 4 | `20261213_05_privilege_hygiene.sql` | full diff | **Match** |
+| 5 | `20261213_06_revoke_anon_my_functions.sql` | full diff | **Match** |
+| 6 | `20261213_07_atomic_payment_confirmation.sql` | full diff | **Match** |
+| 7 | `20261213_08_trading_guard_search_path.sql` | full diff | **Match** |
+| 8 | `20261213_09_function_grant_hygiene.sql` | full diff | **Match** |
+| 9 | `20261213_10_revoke_trigger_public_execute.sql` | full diff | **Match** |
+| 10 | `20261213_11_trading_principal_return_lifecycle.sql` | 8 distinctive anchor strings + function/table object counts (12 functions, 5 tables — exact match to production text) | **Match** (not byte-diffed line-by-line due to size; no discrepancy found) |
+| 11 | `20261213_13_trigger_guard_search_path.sql` | full diff | **Match** |
+| 12 | `20261213_14_rate_limiting.sql` | full diff | **Match** |
+| 13 | `20261213_15_rate_limit_policy_hardening.sql` | full diff | **Match** |
 
-Note: version numbers jump `..._02` → `..._04` (no `..._03` was ever applied)
-— this is a gap in the author's own numbering, not a missing migration;
-production's ledger confirms no version between those two exists.
+(13 rows above cover the 13 distinct forward migrations; each forward
+migration's paired `_ROLLBACK.sql` file is a local-only rollback script —
+it has no corresponding production ledger entry to compare against, since
+rollbacks were never applied, and is committed as-is alongside its forward
+migration.)
 
-## The missing migration: confirmed genuinely absent from this repo, now recovered from the authoritative source
+**No missing, extra, modified, or duplicated migration found among the 15.
+No incorrectly-named file found among the 15** (their on-disk names already
+matched production's `name` column exactly).
 
-`pool_rank_v5_carry_forward_highest_rank_corrected` (applied 2026-12-15) had
-**zero trace anywhere in this repository** before this session: not in any
-commit across all 17 commits on `main` (the only branch), not in `git
-reflog`, not in `git stash list`, not as an untracked file. I did not
-reconstruct or guess its contents.
+## The one migration that WAS missing: now recovered and correctly named
 
-Its exact SQL **was recoverable, read-only, from Supabase's own migration
-ledger**, which stores the full statement text of every migration it has
-ever applied (this is not a document anyone wrote by hand — it's Postgres's
-own bookkeeping table). That text has been copied verbatim into:
+`pool_rank_v5_carry_forward_highest_rank_corrected` (production version
+`20261215074923`) had zero trace anywhere in this repository before this
+engagement — confirmed across all commits, the only branch, reflog, and
+stash. Its exact SQL was recovered verbatim, read-only, from
+`supabase_migrations.schema_migrations.statements` (not reconstructed or
+guessed).
 
-`supabase/migrations/20261215_recovered_pool_rank_v5_carry_forward_highest_rank_corrected.sql`
+**Filename correction (this pass):** the file was initially saved as
+`20261215_recovered_pool_rank_v5_carry_forward_highest_rank_corrected.sql`
+— a name that does not match production's version/name identity
+(`20261215074923_pool_rank_v5_carry_forward_highest_rank_corrected`) and
+that the Supabase CLI could misread as a new, different, pending
+migration rather than a record of one already applied. It has been
+renamed (via `git mv`, not duplicated) to:
 
-with its MD5 recorded in the file header so a future audit can re-verify it
-against the live table. **This file is a record, not a new change** — it
-was not applied, re-applied, or modified; production already has this
-exact state.
+`supabase/migrations/20261215074923_pool_rank_v5_carry_forward_highest_rank_corrected.sql`
 
-Content summary: adds `pools.carry_forward_cents`, a new audited
-`pool_carry_forward_log` table (RLS admin-read-only, no anon/authenticated
-write), and replaces `run_pool_period()`/`evaluate_ranks()` with versions
-that include bigint-overflow guards and idempotency checks against existing
-`pool_payouts`/`ledger` rows before inserting — i.e. a pool/rank-payout
-correctness fix, consistent with its name. Both functions are `security
-definer` with an explicit `search_path` and are revoked from `anon`/
-`authenticated` (callable only by `postgres`/`service_role`).
+exactly matching production's version and name. Exactly one file exists
+for this migration; no duplicate was created.
 
-## Recommendation
-Commit the 15 untracked migration files plus the newly recovered one as a
-single batch, so the repository's history matches what is actually live in
-production. Not done in this pass beyond the recovered file and this
-document, to keep this session's commit narrow and reviewable; batching
-the remaining 14 is a 5-minute follow-up with no risk, since none of them
-are being applied — only recorded.
+## Production vs. local migration count
+- **Production migration count**: 17 (per `supabase_migrations.schema_migrations`).
+- **Local migration file count** (forward migrations in `supabase/migrations/`,
+  excluding `_ROLLBACK.sql` files): 17 — `20261213_01_notifications` and
+  `20261213_12_payment_verification_hardening` were already tracked in git
+  before this reconciliation effort began (not re-diffed this round, no
+  regression signal to justify it); the other 15 are the files checked
+  above; the 17th is the now-correctly-named recovered file.
+- **17 production / 17 local — fully reconciled.**
+
+## Unresolved discrepancies
+None. Every production migration has exactly one, content-matching, correctly-named local file.
+
+## Note (not a discrepancy, not corrected)
+Production's own stored comment text for `20261213_10_revoke_trigger_public_execute`
+says, verbatim, "NOT APPLIED TO PRODUCTION. Prepared for review only." — yet
+the migration demonstrably IS applied (it is a row in
+`supabase_migrations.schema_migrations`). This is a stale comment the
+author evidently wrote before applying and never updated afterward. It is
+cosmetic (a comment, not executable SQL) and is not something this
+reconciliation pass should silently correct, since doing so would mean
+editing the content of an already-applied production migration's local
+record. Flagged here for the owner's awareness only.
+
+## Not committed this round
+`supabase/.temp/` (an empty Supabase CLI cache directory, not a migration)
+remains untracked/ignorable — it is tooling cache, not a legitimate
+migration-history artifact, and committing it would add noise with no
+reconciliation value.

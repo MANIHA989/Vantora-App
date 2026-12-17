@@ -1,0 +1,45 @@
+-- =============================================================================
+-- Vantora — lesson_catalog anonymous-access fix (audit finding F-2)
+-- =============================================================================
+--
+-- PROBLEM
+-- -------
+-- public.lesson_catalog is an ordinary view (security_invoker = false, the
+-- Postgres default), joining lessons + modules. Because it is not an
+-- invoker-rights view, it runs with the view owner's privileges and bypasses
+-- RLS on both underlying tables entirely for every caller, including the
+-- `anon` role. `anon` currently holds SELECT on this view (part of the
+-- project's blanket default-grant pattern, tracked separately as F-3), which
+-- means an unauthenticated request can read every lesson's title, module,
+-- tier and is_free flag - including paywalled/locked lessons a visitor has
+-- no entitlement to. Actual lesson content (body_markdown/takeaway/quiz)
+-- lives in a different, still properly RLS-gated table and is NOT exposed by
+-- this view.
+--
+-- FIX
+-- ---
+-- Revoke only the `anon` role's SELECT on this one view. This is the
+-- narrowest possible change that closes the unauthenticated exposure:
+--   - No table, column, function, trigger or RLS policy is touched.
+--   - No tier-gating or business logic changes.
+--   - `authenticated` keeps its existing SELECT, so the member-facing
+--     catalog pages (app/dashboard/lessons/page.tsx and
+--     app/dashboard/lessons/[code]/page.tsx), which intentionally fetch the
+--     FULL catalog (including locked lessons, for "browse and upgrade" UX)
+--     for any signed-in member, are completely unaffected.
+--   - `service_role`/`postgres` are untouched.
+--
+-- An alternative (security_invoker = true) was considered and rejected: it
+-- would make the view obey the tier-gated RLS policy on `lessons` for every
+-- caller, which would filter locked lessons out of the result even for
+-- authenticated members - breaking the existing "see what's locked" catalog
+-- UX and requiring an unrelated change to the lessons RLS policy itself.
+--
+-- NOT IN SCOPE (left for F-3, which addresses the project's grant scheme
+-- generally): the still-present blanket CRUD-shaped grants on this view for
+-- `authenticated`/`anon` beyond SELECT, and the `modules` table's
+-- unrestricted "read modules" RLS policy (USING (true)), which separately
+-- exposes module titles/tiers (but not lesson-level data) to anon directly.
+-- =============================================================================
+
+revoke select on public.lesson_catalog from anon;

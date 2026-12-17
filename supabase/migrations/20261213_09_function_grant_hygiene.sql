@@ -1,0 +1,59 @@
+-- Function grant hygiene (Task 3) - revoke EXECUTE only where verified safe
+--
+-- Investigated all 8 functions the user asked about. Findings (verified by
+-- reading pg_proc.proacl and every RLS policy's USING expression in
+-- production, not assumed):
+--
+-- DO NOT TOUCH - is_admin() and my_tier():
+--   Both are called inside RLS USING expressions on tables that ARE
+--   anon-readable: e.g. `signal_plans` ("active OR is_admin()") and
+--   `lessons` ("is_free OR is_admin() OR ... <= my_tier()") are both
+--   publicly browsable before signup. Postgres checks the querying role's
+--   EXECUTE privilege on every function referenced in a policy expression
+--   it evaluates, including for anon. Revoking EXECUTE from anon on
+--   is_admin()/my_tier() would make anon's SELECT on signal_plans/lessons
+--   raise "permission denied for function" - breaking the public
+--   plans/free-lessons pages entirely. Confirmed via a full
+--   pg_policy scan of every policy referencing either function (21
+--   policies across profiles, orders, entitlements, commissions, ledger,
+--   member_ranks, pool_payouts, withdrawals, lesson_progress, pool_periods,
+--   webhook_events, audit_log, signal_plans, signal_subscriptions, signals,
+--   trading_allocations, trading_trade_evidence, trading_pnl_periods,
+--   trading_allocation_credits, upline, lessons). This migration makes NO
+--   change to either function's grants.
+--
+-- ALREADY CORRECT, no change needed - my_balance(), my_rank(), my_team():
+--   Confirmed via proacl: none of these three already grant EXECUTE to
+--   anon (only authenticated/service_role/owner). The advisor's
+--   "authenticated_security_definer_function_executable" finding for these
+--   is expected and fine - each is scoped strictly by auth.uid(), and an
+--   authenticated member calling it only ever sees their own data.
+--
+-- SAFE TO REVOKE anon + authenticated - handle_new_user(),
+-- guard_notifications_update(), rls_auto_enable():
+--   - handle_new_user() and guard_notifications_update() are trigger
+--     functions (RETURNS trigger). Postgres trigger functions execute via
+--     the trigger mechanism, not a direct callable-function invocation -
+--     the DML-issuing role's EXECUTE grant on the function is never
+--     checked to fire a trigger. Calling either bare (e.g. via PostgREST
+--     RPC) fails immediately with "trigger functions can only be called as
+--     triggers" regardless of EXECUTE grants. Revoking EXECUTE from
+--     anon/authenticated cannot break trigger firing.
+--   - rls_auto_enable() is an EVENT TRIGGER function (RETURNS
+--     event_trigger, confirmed via pg_event_trigger: fires on
+--     ddl_command_end). Event triggers are invoked by the DDL engine
+--     itself, not via a role-gated function call either, and
+--     pg_event_trigger_ddl_commands() errors when called outside that
+--     context - not meaningfully callable via PostgREST regardless of
+--     grants.
+--   Net effect of revoking these three: removes the advisor warnings for
+--   exactly the three functions that were genuinely unnecessary exposure
+--   (defense-in-depth only - none were actually callable in a way that did
+--   anything), while leaving every policy-dependent and already-correct
+--   grant untouched.
+--
+-- NOT APPLIED TO PRODUCTION. Prepared for review only.
+
+revoke all on function public.handle_new_user() from anon, authenticated;
+revoke all on function public.guard_notifications_update() from anon, authenticated;
+revoke all on function public.rls_auto_enable() from anon, authenticated;
