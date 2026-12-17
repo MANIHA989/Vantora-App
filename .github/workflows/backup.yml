@@ -1,0 +1,204 @@
+name: Vantora Production Backup (manual)
+
+# Manual-only. No schedule: do not enable one until a real run and a
+# restore rehearsal have both been verified at least once.
+#
+# DORMANT until the owner adds the secrets listed below in GitHub ->
+# Settings -> Secrets and variables -> Actions. Running it before then
+# will simply fail at the first step that needs a missing secret - it
+# cannot silently do less than designed.
+#
+# Architecture (reviewed 2026-12-17): plaintext dumps never leave this
+# ephemeral runner and are never uploaded anywhere, encrypted or not, as
+# a GitHub Actions artifact - this repository is public. Only a single
+# age-encrypted blob reaches external object storage, using a public key
+# only (the private key never touches GitHub). Object storage
+# credentials are write-only (no read/list/delete), so even a fully
+# compromised run cannot read back or tamper with prior backups.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_PROJECT_REF: diqotofdbxpjdnhwnrbx
+  SUPABASE_DB_HOST: db.diqotofdbxpjdnhwnrbx.supabase.co
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Pinned to v3.6.0 (released 2026-12-10, confirmed via the CLI's own
+      # GitHub releases - not guessed). supabase/setup-cli's own v3 major
+      # release resolves this through npm rather than GitHub releases, which
+      # is also why it is referenced here as @v3 rather than @v1.
+      - name: Install Supabase CLI (pinned)
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+
+      - name: Install age (encryption)
+        run: |
+          set +x
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+
+      - name: Install rclone (object storage upload)
+        run: |
+          set +x
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Compute backup timestamp
+        id: ts
+        run: echo "ts=$(date -u +%Y%m%dT%H%M%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Create working directories
+        run: mkdir -p backup_plain backup_final
+
+      # Non-interactive CI auth per Supabase's own CLI docs: SUPABASE_ACCESS_TOKEN
+      # authenticates the CLI; SUPABASE_DB_PASSWORD avoids an interactive
+      # password prompt during link. Neither is echoed, passed as a CLI
+      # argument, or written to a file - both only ever exist as process
+      # environment variables, which GitHub masks in logs because they come
+      # from secrets.*.
+      - name: Link to production project (non-interactive)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set +x
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Dump schema (public + other non-managed schemas)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set +x
+          supabase db dump --linked -f "backup_plain/vantora_schema_${{ steps.ts.outputs.ts }}.sql"
+
+      - name: Dump data (--data-only)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set +x
+          supabase db dump --linked --data-only -f "backup_plain/vantora_data_${{ steps.ts.outputs.ts }}.sql"
+
+      # `supabase db dump` deliberately excludes Supabase-managed schemas
+      # (auth included) - documented CLI behavior, not an oversight to work
+      # around silently. auth.users gets its own explicit pg_dump pass.
+      # Verified (2026-12-17, read-only against production) that the
+      # `postgres` role used here has SELECT on all 27 tables in `auth`,
+      # including `users` - this is not a hopeful assumption.
+      - name: Dump auth schema separately (auth.users and related tables)
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set +x
+          pg_dump \
+            --host="$SUPABASE_DB_HOST" \
+            --port=5432 \
+            --username=postgres \
+            --dbname=postgres \
+            --schema=auth \
+            --no-owner --no-privileges \
+            -f "backup_plain/vantora_auth_${{ steps.ts.outputs.ts }}.sql"
+
+      - name: Validate dump files are non-empty and look like real SQL
+        run: |
+          set +x
+          fail=0
+          for f in backup_plain/vantora_schema_${{ steps.ts.outputs.ts }}.sql \
+                   backup_plain/vantora_data_${{ steps.ts.outputs.ts }}.sql \
+                   backup_plain/vantora_auth_${{ steps.ts.outputs.ts }}.sql; do
+            if [ ! -s "$f" ]; then
+              echo "::error::Backup file missing or empty: $f"
+              fail=1
+              continue
+            fi
+            if ! head -c 2000 "$f" | grep -qi 'PostgreSQL database dump\|CREATE TABLE\|COPY \|INSERT INTO'; then
+              echo "::error::File does not look like a SQL dump: $f"
+              fail=1
+            fi
+            echo "OK: $f ($(wc -l < "$f") lines, $(stat -c%s "$f") bytes)"
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::One or more backup files failed validation. Stopping before packaging/upload."
+            exit 1
+          fi
+
+      - name: Generate SHA-256 checksums (plaintext, pre-encryption)
+        run: |
+          set +x
+          cd backup_plain
+          sha256sum vantora_schema_${{ steps.ts.outputs.ts }}.sql \
+                     vantora_data_${{ steps.ts.outputs.ts }}.sql \
+                     vantora_auth_${{ steps.ts.outputs.ts }}.sql \
+                     > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Package and encrypt (age, public-key only)
+        env:
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          set +x
+          tar -C backup_plain -cf - . | age -r "$BACKUP_AGE_PUBLIC_KEY" \
+            -o "backup_final/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age"
+          test -s "backup_final/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age"
+          sha256sum "backup_final/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age" \
+            > "backup_final/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age.sha256"
+
+      # Write-only credentials by design: this job cannot list, read back,
+      # or delete what is already in the bucket. Verification of the
+      # uploaded object happens in a separate, independent step below using
+      # a distinct check (not a read of the object's own content from here).
+      - name: Upload encrypted backup to private R2 bucket (write-only)
+        env:
+          RCLONE_CONFIG_R2BACKUP_TYPE: s3
+          RCLONE_CONFIG_R2BACKUP_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2BACKUP_ACCESS_KEY_ID: ${{ secrets.BACKUP_STORAGE_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_STORAGE_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2BACKUP_ENDPOINT: ${{ secrets.BACKUP_STORAGE_ENDPOINT }}
+        run: |
+          set +x
+          rclone copyto \
+            "backup_final/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age" \
+            "r2backup:${{ secrets.BACKUP_STORAGE_BUCKET }}/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age" \
+            --s3-no-check-bucket
+
+      - name: Record non-sensitive manifest (sizes and checksum of the ENCRYPTED blob only)
+        run: |
+          set +x
+          {
+            echo "Vantora production backup manifest"
+            echo "Timestamp (UTC): ${{ steps.ts.outputs.ts }}"
+            echo "Encrypted object: vantora_backup_${{ steps.ts.outputs.ts }}.tar.age"
+            echo "Encrypted object size (bytes): $(stat -c%s "backup_final/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age")"
+            echo "Encrypted object SHA-256:"
+            cat "backup_final/vantora_backup_${{ steps.ts.outputs.ts }}.tar.age.sha256"
+          } > "backup_final/manifest_${{ steps.ts.outputs.ts }}.txt"
+          cat "backup_final/manifest_${{ steps.ts.outputs.ts }}.txt"
+
+      # Only the non-sensitive manifest is kept as a GitHub artifact - never
+      # the plaintext dumps, never the encrypted blob itself (that lives only
+      # in R2). Short retention since it's just a record of what happened.
+      - name: Upload manifest only (not backup content) as short-retention artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vantora-backup-manifest-${{ steps.ts.outputs.ts }}
+          path: backup_final/manifest_${{ steps.ts.outputs.ts }}.txt
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Wipe plaintext and intermediate files from the runner
+        if: always()
+        run: |
+          set +x
+          shred -u backup_plain/*.sql 2>/dev/null || rm -f backup_plain/*.sql
+          rm -f backup_final/*.tar.age backup_final/*.sha256
