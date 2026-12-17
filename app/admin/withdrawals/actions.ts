@@ -32,27 +32,37 @@ export async function markWithdrawalSent(id: string, txHash: string) {
 
 // Rejects a request and refunds the reserved balance back to the member's
 // ledger (the amount was subtracted when the request was made).
+//
+// The claim (status flip) is the atomic gate: the UPDATE only affects a row
+// if the withdrawal is still in a rejectable state, and Postgres row-level
+// locking means only one of two concurrent reject calls (double-click, a
+// retried request, two admin tabs) can win it. The refund is only inserted
+// after a successful, exclusive claim, so it can never be duplicated by a
+// race between the status check and the write the way a separate
+// select-then-act sequence could.
 export async function rejectWithdrawal(id: string, reason: string) {
   const { profile } = await requireAdmin('/admin/withdrawals');
   const admin = createAdminClient();
 
-  const { data: w } = await admin
+  const { data: claimed, error: claimError } = await admin
     .from('withdrawals')
-    .select('id, member_id, amount_cents, status')
+    .update({ status: 'rejected', reason: reason || 'Not specified', processed_by: profile.id })
     .eq('id', id)
+    .not('status', 'in', '("rejected","sent")')
+    .select('id, member_id, amount_cents')
     .maybeSingle();
-  if (!w) return { ok: false, error: 'Request not found.' };
-  if (w.status === 'rejected' || w.status === 'sent') return { ok: false, error: 'This request has already been finalized.' };
+
+  if (claimError) return { ok: false, error: 'Could not update. Please try again.' };
+  if (!claimed) return { ok: false, error: 'This request has already been finalized.' };
 
   await admin.from('ledger').insert({
-    member_id: w.member_id,
+    member_id: claimed.member_id,
     type: 'reversal',
-    amount_cents: w.amount_cents,
-    ref_id: w.id,
+    amount_cents: claimed.amount_cents,
+    ref_id: claimed.id,
     note: 'Withdrawal rejected: refunded',
     created_by: profile.id,
   });
-  await admin.from('withdrawals').update({ status: 'rejected', reason: reason || 'Not specified', processed_by: profile.id }).eq('id', id);
 
   revalidatePath('/admin/withdrawals');
   return { ok: true };
