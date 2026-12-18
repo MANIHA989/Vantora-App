@@ -258,6 +258,28 @@ contract VantoraStaking is Ownable, ReentrancyGuard, Pausable {
         pool.periodFinish = block.timestamp + duration;
 
         pool.rewardToken.safeTransferFrom(msg.sender, address(this), rewardAmount);
+
+        // Standard Synthetix StakingRewards safeguard, previously missing
+        // here: confirms the contract actually holds enough of the reward
+        // token to honor the rate just set, for the whole new period.
+        // Without this, a funding mistake (or a reward token that charges
+        // a transfer fee, so less arrives than rewardAmount) could set a
+        // rate the contract can never fully pay - not a fund-loss risk for
+        // principal, but it would silently promise rewards it can't cover.
+        // Checked after the transfer so fee-on-transfer reward tokens are
+        // still caught by the ACTUAL balance, not just the nominal amount.
+        //
+        // Known limitation: this checks the CONTRACT'S TOTAL balance of
+        // this reward token, not an obligation tracked per-pool. If two
+        // different pools are ever configured to share the same reward
+        // token, this check alone cannot catch one pool's funding being
+        // insufficient once the other pool's balance is netted in - each
+        // pool here is expected to use a reward token not simultaneously
+        // relied on by another pool for this check to be a complete
+        // guarantee. Deploy/addPool-time review should confirm that.
+        uint256 balance = pool.rewardToken.balanceOf(address(this));
+        require(pool.rewardRate <= balance / duration, "Vantora: reward too high for balance");
+
         emit RewardFunded(poolId, rewardAmount, duration, pool.rewardRate);
     }
 
@@ -276,12 +298,21 @@ contract VantoraStaking is Ownable, ReentrancyGuard, Pausable {
     }
 
     /// @notice Recover ERC-20 tokens sent to this contract by mistake.
-    /// Explicitly forbidden from touching any pool's stake token, so it
-    /// can never be used to take user deposits regardless of who calls
-    /// it or why.
+    /// Explicitly forbidden from touching any pool's stake token OR
+    /// reward token, so it can never be used to take user deposits, nor
+    /// to pull back reward tokens that were already deposited via
+    /// `notifyRewardAmount` and that users have a real, accruing claim
+    /// on - regardless of who calls it or why. (Fixed: previously this
+    /// only protected the stake token; when a pool's reward token
+    /// differed from its stake token, the owner could call this to
+    /// withdraw already-funded, unclaimed rewards out from under users
+    /// whose `earned()` balance still showed them as owed - leaving
+    /// `getReward()` reverting. Confirmed and reproduced in
+    /// test/Staking.test.ts before this fix.)
     function recoverERC20(address token, uint256 amount) external onlyOwner {
         for (uint256 i = 0; i < pools.length; i++) {
             require(token != address(pools[i].stakeToken), "Vantora: cannot recover stake token");
+            require(token != address(pools[i].rewardToken), "Vantora: cannot recover reward token");
         }
         IERC20(token).safeTransfer(owner(), amount);
         emit Recovered(token, amount);
