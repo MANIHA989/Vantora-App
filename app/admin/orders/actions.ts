@@ -92,3 +92,52 @@ export async function adminRejectPaymentReview(reviewId: number, reason: string)
   revalidatePath('/admin/orders');
   return { ok: true, granted: false };
 }
+
+// Refund-review decisions (migration 20261218_07_refund_admin_review.sql).
+//
+// Deliberately goes through the session-bound client from requireAdmin(),
+// never createAdminClient() - record_commission_refund_review() has its
+// own internal is_admin() check and is granted to `authenticated`, so
+// RLS/auth.uid() is a real second layer under that check, same pattern as
+// the two actions above. A service-role call would work too (the function
+// is granted to service_role as well, for the cron/webhook path if ever
+// needed), but routing admin-initiated actions through the user's own
+// session is the established convention here.
+//
+// This action can only ever update a commission_refund_reviews row's own
+// review fields (status/decision/reason/reviewed_by/reviewed_at) - it has
+// no path to touch commissions, ledger, or any member balance.
+export async function recordCommissionRefundReview(
+  reviewId: number,
+  decision: string,
+  reason: string,
+): Promise<ActionResult> {
+  const { supabase } = await requireAdmin('/admin/orders');
+
+  const cleanDecision = decision.trim();
+  const cleanReason = reason.trim();
+  if (!cleanDecision) return { ok: false, error: 'Enter a decision.' };
+  if (!cleanReason) return { ok: false, error: 'Enter a reason for this decision.' };
+
+  const { data, error } = await supabase.rpc('record_commission_refund_review', {
+    p_review_id: reviewId,
+    p_decision: cleanDecision,
+    p_reason: cleanReason,
+  });
+
+  if (error) return { ok: false, error: friendlyRpcError(error.message) };
+
+  const result = data as { ok: boolean; error?: string } | null;
+  if (!result?.ok) {
+    const messages: Record<string, string> = {
+      decision_required: 'Enter a decision.',
+      reason_required: 'Enter a reason for this decision.',
+      review_not_found: 'This review could not be found.',
+      already_reviewed: 'This review has already been recorded.',
+    };
+    return { ok: false, error: messages[result?.error ?? ''] ?? result?.error ?? 'Could not record this decision.' };
+  }
+
+  revalidatePath('/admin/orders');
+  return { ok: true, granted: true };
+}
