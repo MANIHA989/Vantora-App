@@ -27,6 +27,20 @@
 -- catalogs in this round. No customer data, credentials, secrets or
 -- private information was retrieved or is included - this is schema only.
 --
+-- REVIEW FIX (2026-12-18, post-commit review): the 10 auto-incrementing id
+-- columns (packages, signal_plans, modules, lessons, ledger, pool_periods,
+-- signal_subscriptions, signals, audit_log, webhook_events) use
+-- smallserial/serial/bigserial, matching Production's actual
+-- attidentity='' + nextval()-default columns exactly - confirmed via
+-- pg_attribute. The original draft used `generated always as identity`,
+-- which is NOT equivalent: SQL-standard identity columns reject an
+-- explicit id value on INSERT unless the statement uses OVERRIDING SYSTEM
+-- VALUE, where Production's serial-style columns accept one freely (this
+-- matters for seed data, data migrations, and restores that specify ids).
+-- webhook_events' three-column UNIQUE constraint is now named explicitly
+-- (webhook_events_unique_event) to match Production's actual constraint
+-- name, rather than relying on Postgres's auto-generated name.
+--
 -- SCOPE - INCLUDED (23 tables + 1 view + 12 functions + 3 triggers)
 -- -------------------------------------------------------------
 -- Tables: profiles, upline, commission_rates, packages, signal_plans,
@@ -131,7 +145,7 @@ create table public.commission_rates (
 );
 
 create table public.packages (
-  id smallint generated always as identity primary key,
+  id smallserial primary key,
   slug text not null unique,
   name text not null,
   tier smallint not null unique check (tier >= 1 and tier <= 3),
@@ -140,7 +154,7 @@ create table public.packages (
 );
 
 create table public.signal_plans (
-  id smallint generated always as identity primary key,
+  id smallserial primary key,
   slug text not null unique,
   name text not null,
   price_cents integer not null check (price_cents > 0),
@@ -195,7 +209,7 @@ create table public.entitlements (
 );
 
 create table public.ledger (
-  id bigint generated always as identity primary key,
+  id bigserial primary key,
   member_id uuid not null references public.profiles(id),
   type text not null check (type in ('commission','rank_reward','pool_share','withdrawal','reversal','adjustment','trading_pnl')),
   amount_cents integer not null check (amount_cents <> 0),
@@ -222,7 +236,7 @@ create table public.withdrawals (
 create index withdrawals_status_idx on public.withdrawals(status, created_at);
 
 create table public.modules (
-  id smallint generated always as identity primary key,
+  id smallserial primary key,
   number smallint not null unique,
   title text not null,
   tier smallint not null check (tier >= 1 and tier <= 3),
@@ -230,7 +244,7 @@ create table public.modules (
 );
 
 create table public.lessons (
-  id smallint generated always as identity primary key,
+  id smallserial primary key,
   module_id smallint not null references public.modules(id),
   code text not null unique,
   position smallint not null,
@@ -276,7 +290,7 @@ create table public.pools (
 );
 
 create table public.pool_periods (
-  id integer generated always as identity primary key,
+  id serial primary key,
   period_start date not null,
   period_end date not null,
   net_profit_cents bigint not null check (net_profit_cents >= 0),
@@ -296,7 +310,7 @@ create table public.pool_payouts (
 );
 
 create table public.signal_subscriptions (
-  id bigint generated always as identity primary key,
+  id bigserial primary key,
   member_id uuid not null references public.profiles(id),
   plan_id smallint not null references public.signal_plans(id),
   order_id uuid unique references public.orders(id),
@@ -307,7 +321,7 @@ create table public.signal_subscriptions (
 create index signal_subs_member_idx on public.signal_subscriptions(member_id, ends_at desc);
 
 create table public.signals (
-  id bigint generated always as identity primary key,
+  id bigserial primary key,
   pair text not null,
   direction text not null check (direction in ('long','short')),
   entry text not null,
@@ -322,7 +336,7 @@ create index idx_signals_posted_by on public.signals(posted_by);
 create index signals_created_idx on public.signals(created_at desc);
 
 create table public.audit_log (
-  id bigint generated always as identity primary key,
+  id bigserial primary key,
   actor_id uuid references public.profiles(id),
   action text not null,
   target text,
@@ -331,7 +345,7 @@ create table public.audit_log (
 );
 
 create table public.webhook_events (
-  id bigint generated always as identity primary key,
+  id bigserial primary key,
   gateway text not null,
   gateway_payment_id text,
   status text,
@@ -339,7 +353,7 @@ create table public.webhook_events (
   signature_ok boolean not null,
   received_at timestamptz not null default now(),
   processed_at timestamptz,
-  unique (gateway, gateway_payment_id, status)
+  constraint webhook_events_unique_event unique (gateway, gateway_payment_id, status)
 );
 create index webhook_payment_idx on public.webhook_events(gateway_payment_id);
 
