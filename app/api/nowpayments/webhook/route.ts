@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { verifyIpnSignature, isPaymentFinished, normalizePaymentId } from '@/lib/nowpayments';
+import { verifyIpnSignature, isPaymentFinished, isPaymentRefunded, normalizePaymentId } from '@/lib/nowpayments';
 import { markOrderPaid } from '@/lib/checkout';
 import { checkRateLimit, clientIpFromHeaders, createAnonClientForRateLimit } from '@/lib/rate-limit';
+import { logSystemEvent } from '@/lib/system-events';
 
 // NOWPayments calls this URL whenever a payment's status changes.
 // Only 'finished' ever grants benefits - 'confirmed' is an on-chain
@@ -119,6 +120,57 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isPaymentFinished(body.payment_status)) {
+    if (isPaymentRefunded(body.payment_status)) {
+      // Reverses any still-pending (unreleased) commissions tied to this
+      // order and sets orders.status = 'refunded' (which the existing
+      // notifications trigger turns into a member-facing notice on its
+      // own). See process_order_refund() for exactly what this does and
+      // does not cover. Idempotent: a repeated 'refunded' IPN for an
+      // already-refunded order is a safe no-op, not an error.
+      const { data: refundResult, error: refundError } = await admin.rpc('process_order_refund', {
+        p_order_id: body.order_id,
+      });
+
+      if (refundError) {
+        console.error('webhook: process_order_refund RPC failed', refundError, { orderId: body.order_id });
+        await logSystemEvent(admin, 'payment_webhook_failure', 'process_order_refund() RPC call failed', {
+          context: { order_id: body.order_id, error: refundError.message },
+        });
+        // Transient/RPC-level failure - leave processed_at unset so a
+        // retried identical webhook gets another chance to reverse the
+        // commissions rather than silently never doing so.
+        return NextResponse.json({ error: 'refund processing failed' }, { status: 500 });
+      }
+
+      const refund = refundResult as
+        | { ok: boolean; error?: string; reversed_count?: number; already_released_count?: number }
+        | null;
+
+      if (!refund?.ok) {
+        // Definitive, non-retryable outcome (order not found, or not in a
+        // refundable 'paid' state) - mark processed so NOWPayments stops
+        // retrying a webhook that can never change this conclusion.
+        console.error('webhook: process_order_refund did not grant', refund?.error, { orderId: body.order_id });
+      } else if ((refund.already_released_count ?? 0) > 0) {
+        // Flag for manual review: some of this order's commissions were
+        // already released (available, or possibly already withdrawn)
+        // before the refund landed. This function deliberately does not
+        // claw those back - see the migration's comment for why.
+        await logSystemEvent(admin, 'payment_webhook_failure', 'Refunded order had already-released commissions', {
+          severity: 'warning',
+          context: { order_id: body.order_id, already_released_count: refund.already_released_count },
+        });
+      }
+
+      if (eventRow) {
+        await admin
+          .from('webhook_events')
+          .update({ processed_at: new Date().toISOString() })
+          .eq('id', eventRow.id);
+      }
+      return NextResponse.json({ ok: true, status: body.payment_status, refund });
+    }
+
     if (eventRow) {
       await admin
         .from('webhook_events')

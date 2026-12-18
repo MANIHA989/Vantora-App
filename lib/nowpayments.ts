@@ -69,6 +69,14 @@ export function isPaymentFinished(status: string): boolean {
   return status === 'finished';
 }
 
+// NOWPayments' own terminal status for a payment it has refunded. Used by
+// the webhook route to trigger process_order_refund() (migration
+// 20261218_06_order_refund_commission_reversal.sql) - this is the only
+// source of truth for a refund in this app; nothing here initiates refunds.
+export function isPaymentRefunded(status: string): boolean {
+  return status === 'refunded';
+}
+
 // Creates a payment request for an order. priceUsd is the package price in
 // whole US dollars (e.g. 49 for $49). orderId is our own orders.id (uuid),
 // sent to NOWPayments as order_id so the webhook can match it back up.

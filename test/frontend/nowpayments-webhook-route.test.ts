@@ -47,8 +47,10 @@ vi.mock("@/lib/nowpayments", async () => {
 function makeFakeAdmin(opts: {
   insertResult: { data: unknown; error: unknown };
   selectResult?: { data: unknown; error: unknown };
+  rpcResult?: { data: unknown; error: unknown };
 }) {
   const updateCalls: unknown[] = [];
+  const rpcCalls: unknown[][] = [];
   const builder = {
     from: vi.fn(() => builder),
     insert: vi.fn(() => builder),
@@ -60,8 +62,12 @@ function makeFakeAdmin(opts: {
       updateCalls.push(payload);
       return builder;
     }),
+    rpc: vi.fn((...args: unknown[]) => {
+      rpcCalls.push(args);
+      return Promise.resolve(opts.rpcResult ?? { data: { ok: true, reversed_count: 1, already_released_count: 0 }, error: null });
+    }),
   };
-  return { builder, updateCalls };
+  return { builder, updateCalls, rpcCalls };
 }
 
 let fakeAdmin: ReturnType<typeof makeFakeAdmin>;
@@ -259,5 +265,74 @@ describe("NOWPayments webhook route - successful grant marks the event processed
     const res = await POST(makeRequest(validPayload, { "x-nowpayments-sig": "a".repeat(128) }));
     expect(res.status).toBe(200);
     expect(fakeAdmin.updateCalls.length).toBeGreaterThan(0);
+  });
+});
+
+describe("NOWPayments webhook route - refund handling (process_order_refund)", () => {
+  const refundedPayload = {
+    payment_id: "np_pay_002",
+    payment_status: "refunded",
+    order_id: "order-456",
+    actually_paid: 49.0,
+    pay_currency: "usdttrc20",
+    pay_amount: 49.0,
+  };
+
+  it("calls process_order_refund with the order id and acknowledges 200 on a clean reversal", async () => {
+    fakeAdmin = makeFakeAdmin({
+      insertResult: { data: { id: 1, processed_at: null }, error: null },
+      rpcResult: { data: { ok: true, already_refunded: false, reversed_count: 2, already_released_count: 0 }, error: null },
+    });
+    const { POST } = await import("@/app/api/nowpayments/webhook/route");
+    const res = await POST(makeRequest(refundedPayload, { "x-nowpayments-sig": "a".repeat(128) }));
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.ok).toBe(true);
+    expect(markOrderPaidMock).not.toHaveBeenCalled();
+    expect(fakeAdmin.rpcCalls.some((args) => args[0] === "process_order_refund" && (args[1] as { p_order_id: string }).p_order_id === "order-456")).toBe(true);
+    // Marked processed so a retried identical refund IPN short-circuits as a duplicate.
+    expect(fakeAdmin.updateCalls.length).toBeGreaterThan(0);
+  });
+
+  it("is idempotent: an already-refunded order's repeat IPN is still acknowledged with 200, not an error", async () => {
+    fakeAdmin = makeFakeAdmin({
+      insertResult: { data: { id: 1, processed_at: null }, error: null },
+      rpcResult: { data: { ok: true, already_refunded: true, reversed_count: 0, already_released_count: 0 }, error: null },
+    });
+    const { POST } = await import("@/app/api/nowpayments/webhook/route");
+    const res = await POST(makeRequest(refundedPayload, { "x-nowpayments-sig": "a".repeat(128) }));
+    expect(res.status).toBe(200);
+  });
+
+  it("an order that was never paid (not refundable) is acknowledged with 200 and marked processed, not retried forever", async () => {
+    fakeAdmin = makeFakeAdmin({
+      insertResult: { data: { id: 1, processed_at: null }, error: null },
+      rpcResult: { data: { ok: false, error: "order_not_paid", status: "pending" }, error: null },
+    });
+    const { POST } = await import("@/app/api/nowpayments/webhook/route");
+    const res = await POST(makeRequest(refundedPayload, { "x-nowpayments-sig": "a".repeat(128) }));
+    expect(res.status).toBe(200);
+    expect(fakeAdmin.updateCalls.length).toBeGreaterThan(0);
+  });
+
+  it("a transport/RPC-level failure returns 500 and leaves the event unprocessed so the refund IPN is retried", async () => {
+    fakeAdmin = makeFakeAdmin({
+      insertResult: { data: { id: 1, processed_at: null }, error: null },
+      rpcResult: { data: null, error: { message: "connection reset" } },
+    });
+    const { POST } = await import("@/app/api/nowpayments/webhook/route");
+    const res = await POST(makeRequest(refundedPayload, { "x-nowpayments-sig": "a".repeat(128) }));
+    expect(res.status).toBe(500);
+    expect(fakeAdmin.updateCalls.length).toBe(0);
+  });
+
+  it("never calls markOrderPaid for a refunded-status payload", async () => {
+    fakeAdmin = makeFakeAdmin({
+      insertResult: { data: { id: 1, processed_at: null }, error: null },
+    });
+    const { POST } = await import("@/app/api/nowpayments/webhook/route");
+    await POST(makeRequest(refundedPayload, { "x-nowpayments-sig": "a".repeat(128) }));
+    expect(markOrderPaidMock).not.toHaveBeenCalled();
   });
 });
