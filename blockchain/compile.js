@@ -68,3 +68,4 @@ function compileFile(relPath, contractNames) {
 
 compileFile('contracts/VantoraStaking.sol', ['VantoraStaking']);
 compileFile('contracts/VantoraToken.sol', ['VantoraToken']);
+compileFile('contracts/test/FeeOnTransferToken.sol', ['FeeOnTransferToken']); // test-only mock, never deployed
