@@ -583,4 +583,75 @@ describe("VantoraStaking", function () {
       expect(await staking.owner()).to.equal(owner.address); // ownership never moved
     });
   });
+
+  // --- Additional coverage: invalid pools, idempotent pause, views -----
+  describe("additional edge cases", () => {
+    it("rejects stake/withdraw/getReward/exit/notifyRewardAmount against a pool id that doesn't exist", async () => {
+      const amount = ethers.parseUnits("10", 18);
+      await token.connect(alice).approve(await staking.getAddress(), amount);
+      const BAD_POOL = 99;
+
+      await expect(staking.connect(alice).stake(BAD_POOL, amount)).to.be.revertedWith("Vantora: unknown pool");
+      await expect(staking.connect(alice).withdraw(BAD_POOL, amount)).to.be.revertedWith("Vantora: unknown pool");
+      await expect(staking.connect(alice).getReward(BAD_POOL)).to.be.revertedWith("Vantora: unknown pool");
+      await expect(staking.connect(alice).exit(BAD_POOL)).to.be.revertedWith("Vantora: unknown pool");
+      await expect(
+        staking.connect(owner).notifyRewardAmount(BAD_POOL, amount, DAY),
+      ).to.be.revertedWith("Vantora: unknown pool");
+    });
+
+    it("pause() reverts if already paused, unpause() reverts if not paused (idempotency)", async () => {
+      await staking.connect(owner).pause();
+      await expect(staking.connect(owner).pause()).to.be.revertedWithCustomError(staking, "EnforcedPause");
+
+      await staking.connect(owner).unpause();
+      await expect(staking.connect(owner).unpause()).to.be.revertedWithCustomError(staking, "ExpectedPause");
+    });
+
+    it("exit() still works while paused (withdraw + getReward combined), confirming the pause asymmetry holds for the combined path too", async () => {
+      const amount = ethers.parseUnits("100", 18);
+      await token.connect(alice).approve(await staking.getAddress(), amount);
+      await staking.connect(alice).stake(0, amount);
+      await time.increase(7 * DAY + 1);
+
+      await staking.connect(owner).pause();
+      await expect(staking.connect(alice).exit(0)).to.not.be.reverted;
+
+      const info = await staking.userInfo(0, alice.address);
+      expect(info.amount).to.equal(0n);
+    });
+
+    it("addPool with a zero lock duration creates an instantly-withdrawable pool (allowed - no minimum lock is enforced by addPool itself)", async () => {
+      await staking.addPool(await token.getAddress(), await token.getAddress(), 0);
+      const amount = ethers.parseUnits("10", 18);
+      await token.connect(alice).approve(await staking.getAddress(), amount);
+      await staking.connect(alice).stake(1, amount);
+      // No time needs to pass - lockDuration is 0.
+      await expect(staking.connect(alice).withdraw(1, amount)).to.not.be.reverted;
+    });
+
+    it("poolCount() and unlockTime() report correct values", async () => {
+      expect(await staking.poolCount()).to.equal(1n); // just pool 0 from the outer beforeEach
+
+      const amount = ethers.parseUnits("10", 18);
+      await token.connect(alice).approve(await staking.getAddress(), amount);
+      await staking.connect(alice).stake(0, amount);
+      const depositBlock = await ethers.provider.getBlock("latest");
+      const expectedUnlock = BigInt(depositBlock!.timestamp) + 7n * BigInt(DAY);
+      expect(await staking.unlockTime(0, alice.address)).to.equal(expectedUnlock);
+
+      await staking.addPool(await token.getAddress(), await token.getAddress(), 30 * DAY);
+      expect(await staking.poolCount()).to.equal(2n);
+    });
+
+    it("unlockTime() for an account with no stake returns 0 (not depositTimestamp+lockDuration), which the frontend correctly treats as 'nothing to unlock' rather than misreading it as an unlock time in the past", async () => {
+      // Checked directly rather than assumed: unlockTime() explicitly
+      // special-cases amount==0 and returns 0, not depositTimestamp(0) +
+      // lockDuration. The frontend's own `locked = unlockAt > now &&
+      // userAmount > 0n` already guards this correctly either way, but
+      // it's worth confirming the actual contract behavior rather than
+      // assuming it.
+      expect(await staking.unlockTime(0, bob.address)).to.equal(0n);
+    });
+  });
 });
