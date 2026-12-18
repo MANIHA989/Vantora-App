@@ -717,6 +717,109 @@ end $$;
 reset role;
 select set_config('request.jwt.claims', '', true);
 
+-- =====================================================================
+-- MODULE 10: Trading signals / signal subscriptions (RLS, expiry-gating)
+-- =====================================================================
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('aa300000-0000-0000-0000-000000000001', 'sig-a@test.local', '{"full_name":"Signal Member"}'::jsonb),
+  ('aa300000-0000-0000-0000-000000000002', 'sig-b@test.local', '{"full_name":"No Sub Member"}'::jsonb);
+set local role service_role;
+insert into public.signals (pair, direction, entry, stop_loss, target, notes, status) values
+  ('BTCUSDT', 'long', '95000', '93000', '99000', 'test signal', 'open');
+insert into public.signal_subscriptions (member_id, plan_id, status, starts_at, ends_at) values
+  ('aa300000-0000-0000-0000-000000000001', 7, 'active', now() - interval '1 day', now() + interval '29 days');
+reset role;
+
+select set_config('request.jwt.claims', json_build_object('sub','aa300000-0000-0000-0000-000000000001','role','authenticated')::text, true);
+set local role authenticated;
+do $$ declare v_cnt int; begin select count(*) into v_cnt from public.signals; insert into t_results (name, pass, detail) values ('10a_active_subscriber_sees_signals', v_cnt >= 1, 'count='||v_cnt); end $$;
+do $$ declare v_cnt int; begin select count(*) into v_cnt from public.signal_subscriptions where member_id = 'aa300000-0000-0000-0000-000000000001'; insert into t_results (name, pass, detail) values ('10b_member_sees_own_subscription', v_cnt = 1, 'count='||v_cnt); end $$;
+do $$ declare v_raised boolean := false; begin begin insert into public.signal_subscriptions (member_id, plan_id, status, starts_at, ends_at) values ('aa300000-0000-0000-0000-000000000001', 7, 'active', now(), now() + interval '365 days'); exception when others then v_raised := true; end; insert into t_results (name, pass, detail) values ('10c_member_cannot_self_insert_subscription', v_raised, 'raised='||v_raised); end $$;
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+select set_config('request.jwt.claims', json_build_object('sub','aa300000-0000-0000-0000-000000000002','role','authenticated')::text, true);
+set local role authenticated;
+do $$ declare v_cnt int; begin select count(*) into v_cnt from public.signals; insert into t_results (name, pass, detail) values ('10d_no_subscription_sees_no_signals', v_cnt = 0, 'count='||v_cnt); end $$;
+do $$ declare v_cnt int; begin select count(*) into v_cnt from public.signal_subscriptions where member_id = 'aa300000-0000-0000-0000-000000000001'; insert into t_results (name, pass, detail) values ('10e_cannot_see_other_members_subscription', v_cnt = 0, 'count='||v_cnt); end $$;
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+set local role service_role;
+update public.signal_subscriptions set status='expired', ends_at = now() - interval '1 hour' where member_id = 'aa300000-0000-0000-0000-000000000001';
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub','aa300000-0000-0000-0000-000000000001','role','authenticated')::text, true);
+set local role authenticated;
+do $$ declare v_cnt int; begin select count(*) into v_cnt from public.signals; insert into t_results (name, pass, detail) values ('10f_expired_subscription_loses_access', v_cnt = 0, 'count='||v_cnt); end $$;
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+-- =====================================================================
+-- MODULE 11: Deposits - admin payment-mismatch review path (underpaid
+-- NOWPayments orders routed to manual admin recheck/reject, distinct
+-- from the automated webhook path already covered by
+-- scripts/nowpayments_e2e_test.sql)
+-- =====================================================================
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('aa400000-0000-0000-0000-000000000001', 'dep-a@test.local', '{"full_name":"Deposit Member"}'::jsonb),
+  ('aa400000-0000-0000-0000-000000000090', 'dep-admin@test.local', '{"full_name":"Deposit Admin"}'::jsonb);
+set local role service_role;
+update public.profiles set role='admin' where id='aa400000-0000-0000-0000-000000000090';
+reset role;
+
+-- NOTE: reuses the Module 2 shared-fixture package (id 9101) rather than
+-- inserting a new one - packages.tier has a UNIQUE constraint and only
+-- tiers 2 and 3 are free within this consolidated transaction (tier 1 is
+-- permanently occupied by a real pre-existing seed package, and tier 2 is
+-- already used by the Module 5 fixture package 9103).
+insert into public.orders (id, member_id, package_id, amount_cents, status, gateway, gateway_payment_id, pay_amount, pay_currency) values
+  ('bb400000-0000-0000-0000-000000000001', 'aa400000-0000-0000-0000-000000000001', 9101, 4900, 'payment_review', 'nowpayments', 'dep_pay_001', 49.00, 'usdttrc20');
+insert into public.payment_mismatch_reviews (id, order_id, gateway_payment_id, kind, expected_pay_amount, expected_pay_currency, observed_actually_paid, observed_pay_currency, provider_payment_status, status) overriding system value values
+  (9401, 'bb400000-0000-0000-0000-000000000001', 'dep_pay_001', 'underpaid', 50.00, 'usdttrc20', 49.50, 'usdttrc20', 'finished', 'pending');
+
+select set_config('request.jwt.claims', json_build_object('sub','aa400000-0000-0000-0000-000000000001','role','authenticated')::text, true);
+set local role authenticated;
+do $$ declare v_raised boolean := false; v_err text := ''; begin begin perform public.admin_recheck_payment_review(9401, 'dep_pay_001', 'finished', 49.00, 'usdttrc20'); exception when others then v_raised := true; v_err := sqlerrm; end; insert into t_results (name, pass, detail) values ('11a_nonadmin_cannot_recheck_review', v_raised and v_err ilike '%admin role required%', 'err='||v_err); end $$;
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+select set_config('request.jwt.claims', json_build_object('sub','aa400000-0000-0000-0000-000000000090','role','authenticated')::text, true);
+set local role authenticated;
+do $$ declare v_result jsonb; v_status text; v_order_status text; begin
+  -- actually_paid must exactly equal the order's pay_amount (49.00, matching
+  -- the reused package 9101) for confirm_order_payment to resolve the review
+  -- outright; any other value creates/keeps ANOTHER pending mismatch review
+  -- (underpaid/overpaid) instead - this is real product behavior, not a bug.
+  v_result := public.admin_recheck_payment_review(9401, 'dep_pay_001', 'finished', 49.00, 'usdttrc20');
+  select status into v_status from public.payment_mismatch_reviews where id = 9401;
+  select status into v_order_status from public.orders where id = 'bb400000-0000-0000-0000-000000000001';
+  insert into t_results (name, pass, detail) values
+    ('11b_admin_recheck_resolves_review', v_status = 'resolved_granted', 'status='||coalesce(v_status,'null')),
+    ('11c_admin_recheck_confirms_order_paid', v_order_status = 'paid', 'order_status='||coalesce(v_order_status,'null'));
+end $$;
+do $$ declare v_raised boolean := false; v_err text := ''; begin begin perform public.admin_recheck_payment_review(9401, 'dep_pay_001', 'finished', 49.00, 'usdttrc20'); exception when others then v_raised := true; v_err := sqlerrm; end; insert into t_results (name, pass, detail) values ('11d_already_resolved_review_cannot_be_rechecked', v_raised and v_err ilike '%already resolved%', 'err='||v_err); end $$;
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+insert into public.orders (id, member_id, package_id, amount_cents, status, gateway, gateway_payment_id, pay_amount, pay_currency) values
+  ('bb400000-0000-0000-0000-000000000002', 'aa400000-0000-0000-0000-000000000001', 9101, 4900, 'payment_review', 'nowpayments', 'dep_pay_002', 49.00, 'usdttrc20');
+insert into public.payment_mismatch_reviews (id, order_id, gateway_payment_id, kind, expected_pay_amount, expected_pay_currency, observed_actually_paid, observed_pay_currency, provider_payment_status, status) overriding system value values
+  (9402, 'bb400000-0000-0000-0000-000000000002', 'dep_pay_002', 'underpaid', 50.00, 'usdttrc20', 10.00, 'usdttrc20', 'finished', 'pending');
+
+select set_config('request.jwt.claims', json_build_object('sub','aa400000-0000-0000-0000-000000000090','role','authenticated')::text, true);
+set local role authenticated;
+do $$ declare v_raised boolean := false; v_err text := ''; begin begin perform public.admin_reject_payment_review(9402, ''); exception when others then v_raised := true; v_err := sqlerrm; end; insert into t_results (name, pass, detail) values ('11e_reject_requires_nonempty_reason', v_raised and v_err ilike '%reason%', 'err='||v_err); end $$;
+do $$ declare v_result jsonb; v_status text; v_order_status text; begin
+  v_result := public.admin_reject_payment_review(9402, 'Underpaid by too much, customer did not top up');
+  select status into v_status from public.payment_mismatch_reviews where id = 9402;
+  select status into v_order_status from public.orders where id = 'bb400000-0000-0000-0000-000000000002';
+  insert into t_results (name, pass, detail) values
+    ('11f_admin_reject_resolves_review', v_status = 'resolved_rejected', 'status='||coalesce(v_status,'null')),
+    ('11g_admin_reject_expires_order', v_order_status = 'expired', 'order_status='||coalesce(v_order_status,'null'));
+end $$;
+reset role;
+select set_config('request.jwt.claims', '', true);
+
 select count(*) filter (where pass) as passed, count(*) filter (where not pass or pass is null) as failed, count(*) as total from t_results;
 
 rollback;
