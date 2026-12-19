@@ -4,6 +4,7 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard' },
+  { href: '/dashboard/wallet', label: 'Wallet' },
   { href: '/dashboard/lessons', label: 'My lessons' },
   { href: '/dashboard/signals', label: 'Signals' },
   { href: '/dashboard/trading', label: 'Trading' },
