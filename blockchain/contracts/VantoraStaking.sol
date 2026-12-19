@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 
@@ -34,7 +35,13 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 ///        if a pool is never refunded after its period ends, accrual
 ///        simply stops (see `lastTimeRewardApplicable`). The contract
 ///        cannot pay out more than has actually been deposited into it.
-contract VantoraStaking is Ownable, ReentrancyGuard, Pausable {
+/// @dev Ownership transfer is two-step (Ownable2Step): calling
+///      `transferOwnership(newOwner)` only proposes the new owner, who
+///      must then call `acceptOwnership()` themselves before control
+///      actually moves. This protects against transferring control to a
+///      mistyped or unreachable address - the old owner keeps full
+///      control until the new one explicitly accepts.
+contract VantoraStaking is Ownable2Step, ReentrancyGuard, Pausable {
     using SafeERC20 for IERC20;
 
     struct Pool {
@@ -258,6 +265,32 @@ contract VantoraStaking is Ownable, ReentrancyGuard, Pausable {
         pool.periodFinish = block.timestamp + duration;
 
         pool.rewardToken.safeTransferFrom(msg.sender, address(this), rewardAmount);
+
+        // Standard Synthetix StakingRewards safeguard, previously missing
+        // here: confirms the contract actually holds enough of the reward
+        // token to honor the rate just set, for the whole new period -
+        // across EVERY pool that shares this reward token, not just this
+        // one. A funding mistake, a reward token that charges a transfer
+        // fee (so less arrives than rewardAmount), or two pools sharing a
+        // reward token where one's funding was double-counted as backing
+        // the other, are all caught here. Checked after the transfer so
+        // fee-on-transfer tokens are caught by the ACTUAL balance.
+        //
+        // _totalReservedForToken sums every pool's own still-outstanding
+        // (not yet elapsed) obligation for this reward token, live, each
+        // time - including this pool's own freshly-set rate/duration, via
+        // the `pool.rewardRate * duration` term below. This fixes the
+        // earlier version's gap: it used to check only THIS pool's rate
+        // against the contract's total balance, so two pools sharing one
+        // reward token could each pass the check while jointly promising
+        // more than the contract actually holds. Proven by a failing test
+        // before this fix (see test/Staking.test.ts) and a passing one
+        // after.
+        uint256 balance = pool.rewardToken.balanceOf(address(this));
+        uint256 reservedElsewhere = _totalReservedForToken(address(pool.rewardToken), poolId);
+        uint256 thisPoolReserved = pool.rewardRate * duration;
+        require(balance >= reservedElsewhere + thisPoolReserved, "Vantora: reward too high for balance");
+
         emit RewardFunded(poolId, rewardAmount, duration, pool.rewardRate);
     }
 
@@ -275,13 +308,51 @@ contract VantoraStaking is Ownable, ReentrancyGuard, Pausable {
         _unpause();
     }
 
+    /// @notice Sum of every OTHER pool's still-outstanding (not yet
+    /// elapsed) reward obligation in `rewardToken`, excluding `excludeId`
+    /// itself (the caller is expected to add that pool's own freshly
+    /// computed `rewardRate * duration` separately, since at the moment
+    /// this is called within `notifyRewardAmount` the pool's own state
+    /// has already been updated to the NEW rate/duration for this call).
+    /// Computed fresh from live state every time - never a stored,
+    /// incrementally-updated tally - so it can never go stale: a pool
+    /// whose period has already ended contributes exactly 0, automatically,
+    /// with no separate cleanup step required. Bounded by `pools.length`,
+    /// same assumption already relied on by `recoverERC20` above.
+    function _totalReservedForToken(address rewardToken, uint256 excludeId) internal view returns (uint256 total) {
+        for (uint256 i = 0; i < pools.length; i++) {
+            if (i == excludeId) continue;
+            Pool storage p = pools[i];
+            if (address(p.rewardToken) != rewardToken) continue;
+            if (block.timestamp < p.periodFinish) {
+                total += (p.periodFinish - block.timestamp) * p.rewardRate;
+            }
+        }
+    }
+
+    /// @notice Public view of the same figure, for off-chain tooling /
+    /// deploy-time sanity checks: total still-outstanding reward
+    /// obligation across ALL pools (none excluded) for a given token.
+    function reservedRewardBalance(address rewardToken) external view returns (uint256) {
+        return _totalReservedForToken(rewardToken, type(uint256).max);
+    }
+
     /// @notice Recover ERC-20 tokens sent to this contract by mistake.
-    /// Explicitly forbidden from touching any pool's stake token, so it
-    /// can never be used to take user deposits regardless of who calls
-    /// it or why.
+    /// Explicitly forbidden from touching any pool's stake token OR
+    /// reward token, so it can never be used to take user deposits, nor
+    /// to pull back reward tokens that were already deposited via
+    /// `notifyRewardAmount` and that users have a real, accruing claim
+    /// on - regardless of who calls it or why. (Fixed: previously this
+    /// only protected the stake token; when a pool's reward token
+    /// differed from its stake token, the owner could call this to
+    /// withdraw already-funded, unclaimed rewards out from under users
+    /// whose `earned()` balance still showed them as owed - leaving
+    /// `getReward()` reverting. Confirmed and reproduced in
+    /// test/Staking.test.ts before this fix.)
     function recoverERC20(address token, uint256 amount) external onlyOwner {
         for (uint256 i = 0; i < pools.length; i++) {
             require(token != address(pools[i].stakeToken), "Vantora: cannot recover stake token");
+            require(token != address(pools[i].rewardToken), "Vantora: cannot recover reward token");
         }
         IERC20(token).safeTransfer(owner(), amount);
         emit Recovered(token, amount);

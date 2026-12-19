@@ -59,7 +59,7 @@ export default function StakingPage() {
 
       {isDeployed && wallet.address && !wallet.isWrongNetwork && staking && token && tokenMeta && (
         <>
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16 }}>
             {POOLS.map((pool) => (
               <PoolCard
                 key={pool.id}

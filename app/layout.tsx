@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
@@ -12,6 +12,16 @@ export const metadata: Metadata = {
     apple: '/apple-touch-icon.png',
   },
   robots: { index: false, follow: false },
+};
+
+// Without this, mobile browsers render the page at a desktop-width virtual
+// viewport (~980px) and scale it down, so the stylesheet's existing
+// max-width:600px/860px/900px/980px media queries never actually match a
+// real phone's reported width - the responsive CSS is already there, it
+// just never activates. This is the one thing that turns it on.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
 };
 
 // App pages reuse the public site's stylesheet so everything looks the same.
