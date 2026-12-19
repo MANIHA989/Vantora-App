@@ -103,6 +103,16 @@ img,svg{max-width:100%}
 .lesson-card{background:var(--surface);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--ink);border:1px solid var(--glass-border);border-radius:16px;padding:24px;box-shadow:0 30px 70px -30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:14px}
 .lesson-card .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .chart{border-radius:10px;width:100%;height:auto;display:block;border:1px solid var(--glass-border);box-shadow:inset 0 0 40px rgba(242,183,5,.05)}
+
+/* hero dashboard-preview card (homepage) */
+.preview-balance{display:flex;flex-direction:column;gap:4px;padding:16px 0;border-top:1px solid var(--glass-border);border-bottom:1px solid var(--glass-border)}
+.preview-amt{font:700 36px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.preview-levels{display:flex;flex-direction:column;gap:10px}
+.preview-row{display:grid;grid-template-columns:1fr 48px minmax(0,1.3fr);align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.preview-row .num{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.preview-fill{height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.preview-fill span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--gold),#FF8A3D)}
+@media (prefers-reduced-motion:no-preference){.preview-fill span{transition:width 1.1s cubic-bezier(.16,1,.3,1)}}
 .chart-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(111,207,151,.15);color:#6FCF97;font:700 12px "Space Grotesk",sans-serif;white-space:nowrap}
 .chart-chip .pulse-dot{background:#6FCF97}
 .chart-chip .pulse-dot::after{border-color:#6FCF97}

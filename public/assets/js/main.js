@@ -76,10 +76,39 @@
   const y = document.querySelector('#year');
   if (y) y.textContent = String(new Date().getFullYear());
 
+  const prefersMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+  // Hero dashboard-preview card: count the balance figures up and fill the
+  // referral-level bars once, on load. Reduced motion just shows final values.
+  const countups = document.querySelectorAll('.countup');
+  if (countups.length) {
+    const fmt = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    countups.forEach((el) => {
+      const target = Number(el.dataset.target || 0);
+      if (!prefersMotion) { el.textContent = fmt(target); return; }
+      const start = performance.now();
+      const duration = 1200;
+      function tick(now) {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(Math.round(target * eased));
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  const fillBars = document.querySelectorAll('.preview-fill span');
+  if (fillBars.length) {
+    fillBars.forEach((el) => {
+      const w = el.dataset.width || 0;
+      if (!prefersMotion) { el.style.width = w + '%'; return; }
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = w + '%'; }));
+    });
+  }
+
   // Scroll reveal: sections/cards fade + rise into place as they enter the
   // viewport, instead of just appearing. Skipped entirely for anyone who
   // prefers reduced motion - everything just shows up immediately.
-  const prefersMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
   if (prefersMotion && 'IntersectionObserver' in window) {
     const targets = document.querySelectorAll('.band:not(.hero) .card, .band:not(.hero) .price, .signal-card, details.qa, .band:not(.hero) .section-head');
     const io = new IntersectionObserver((entries) => {
