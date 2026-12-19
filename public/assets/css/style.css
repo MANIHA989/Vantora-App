@@ -68,6 +68,59 @@ img,svg{max-width:100%}
 }
 @keyframes vtPulse{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.9)}}
 .btn-navy{background:var(--surface-strong);color:var(--white);border-color:var(--glass-border);backdrop-filter:blur(14px)}
+
+/* nav link underline: grows in on hover/focus rather than a flat color swap */
+.nav a{position:relative}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.nav a:hover::after,.nav a[aria-current=page]::after{transform:scaleX(1)}
+
+/* icon micro-shift on hover: a small diagonal nudge + color change, used on
+   cards whose icon should feel like it leans toward the pointer */
+.icon-lean{transition:transform .2s cubic-bezier(.2,.8,.2,1),color .2s cubic-bezier(.2,.8,.2,1)}
+.card:hover .icon-lean{transform:translate(2px,-2px);color:var(--gold)}
+
+/* view-tabs: a row of equal-width tabs with a 2px underline bar that fades
+   in under the active tab. JS toggles [aria-selected] and the matching panel. */
+.view-tabs{display:grid;grid-template-columns:repeat(var(--tab-count,4),minmax(0,1fr));width:100%;min-height:48px;border-bottom:1px solid var(--glass-border)}
+.view-tab{min-width:0;min-height:48px;padding:0 8px;background:0 0;border:0;color:var(--muted);font:700 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative;transition:color .2s cubic-bezier(.2,.8,.2,1)}
+.view-tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--gold);opacity:0;transition:opacity .2s cubic-bezier(.2,.8,.2,1)}
+.view-tab[aria-selected=true]{color:var(--ink)}
+.view-tab[aria-selected=true]::after{opacity:1}
+.view-panel{display:none}
+.view-panel.is-active{display:block}
+@media (prefers-reduced-motion:no-preference){.view-panel.is-active{animation:vtUp .4s cubic-bezier(.16,1,.3,1) both}}
+
+/* hero divider: a thin ECG-style line with a spark of light travelling
+   along it on loop, instead of a plain rule between hero text and the
+   preview card */
+.hero-divider{width:100%;height:28px;margin:18px 0;overflow:visible}
+.hero-divider path.pulse-track{fill:none;stroke:var(--glass-border);stroke-width:1.5px}
+.hero-divider path.pulse-spark{fill:none;stroke:var(--gold);stroke-width:3px;stroke-linecap:round;stroke-dasharray:14,640;stroke-dashoffset:14px;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .hero-divider path.pulse-spark{animation:vtSparkPass 5s linear infinite}
+}
+@keyframes vtSparkPass{0%{stroke-dashoffset:14px;opacity:0}.5%{opacity:1}72%{stroke-dashoffset:-626px;opacity:1}72.1%,100%{stroke-dashoffset:-626px;opacity:0}}
+
+/* ink-fill accent word: the word starts as an outline and fills solid gold
+   over ~1.25s on load, then its outline snaps off */
+.ink-fill{color:transparent;-webkit-text-stroke:1.25px var(--gold);background-image:linear-gradient(var(--gold),var(--gold));background-repeat:no-repeat;background-position:0 0;background-size:0% 100%;-webkit-background-clip:text;background-clip:text}
+@media (prefers-reduced-motion:no-preference){
+  .ink-fill{animation:vtWordFill 1.25s cubic-bezier(.22,.68,.12,1) .15s both,vtWordStrokeOff 1.25s steps(1,end) .15s both}
+}
+@media (prefers-reduced-motion:reduce){.ink-fill{-webkit-text-stroke-width:0;background-size:100% 100%}}
+@keyframes vtWordFill{from{background-size:0% 100%}to{background-size:100% 100%}}
+@keyframes vtWordStrokeOff{from{-webkit-text-stroke-width:1.25px}to{-webkit-text-stroke-width:0}}
+
+/* number flash: a stat briefly shows in gold before settling to its
+   normal color, used the moment a figure first appears/updates */
+.flash-in{animation:vtBalanceFlash 1.1s ease-out both}
+@keyframes vtBalanceFlash{0%,45%{color:var(--gold)}100%{color:inherit}}
+
+/* gentle float, used on a small badge/chip to read as "live" without a spinner */
+@media (prefers-reduced-motion:no-preference){
+  .float{animation:vtFloat 3.2s ease-in-out infinite}
+}
+@keyframes vtFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .btn-line{border-color:var(--glass-border);color:var(--ink);background:var(--surface);backdrop-filter:blur(14px)}
 .navy .btn-line,.site-head .btn-line{border-color:var(--glass-border);color:var(--white)}
 .navy .card .btn-line,.lesson-card .btn-line{border-color:var(--glass-border);color:var(--ink)}

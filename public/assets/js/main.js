@@ -1,4 +1,20 @@
 {
+  // View tabs: a row of .view-tab buttons that each reveal the .view-panel
+  // with a matching data-panel id. Click-driven only (no auto-advance).
+  for (const tabRow of document.querySelectorAll('.view-tabs')) {
+    const tabs = [...tabRow.querySelectorAll('.view-tab')];
+    const group = tabRow.closest('[data-tab-group]') || document;
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+        tab.setAttribute('aria-selected', 'true');
+        for (const panel of group.querySelectorAll('.view-panel')) {
+          panel.classList.toggle('is-active', panel.dataset.panel === tab.dataset.tab);
+        }
+      });
+    });
+  }
+
   // Mobile menu
   const head = document.querySelector('.site-head');
   const menuBtn = document.querySelector('.menu-btn');
