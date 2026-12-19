@@ -78,7 +78,8 @@ img,svg{max-width:100%}
 .site-head{background:rgba(10,10,16,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
 .site-head .wrap{display:flex;align-items:center;gap:24px;padding:14px max(5vw,20px);max-width:none}
 .logo{display:flex;align-items:center;gap:10px;color:var(--white);text-decoration:none;font:700 20px "Space Grotesk",sans-serif;margin-right:auto}
-.logo-mark{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#FF8A3D);color:var(--gold-ink);display:grid;place-items:center;font-size:18px;box-shadow:0 0 22px var(--glow)}
+.logo-mark{width:36px;height:36px;border-radius:9px;background:linear-gradient(145deg,#1C1C24,#101015);border:1px solid var(--glass-border);display:grid;place-items:center;box-shadow:0 0 16px rgba(242,183,5,.18)}
+.logo-mark svg{width:20px;height:20px;display:block}
 .menu{display:flex;align-items:center;gap:28px}
 .nav{display:flex;align-items:center;gap:26px}
 .nav a{color:#D7D5DC;text-decoration:none;font-weight:500;font-size:15px;transition:color .15s}
