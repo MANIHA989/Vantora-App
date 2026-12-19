@@ -268,7 +268,7 @@ export default async function AdminAllocationDetailPage({ params }: { params: Pr
                     <td data-l="Reason" className="small">
                       {r.reason}
                       {r.status === 'cancelled' && r.cancelled_reason && (
-                        <div className="small" style={{ color: '#A11D1D' }}>Cancelled: {r.cancelled_reason}</div>
+                        <div className="small" style={{ color: '#FF8A8A' }}>Cancelled: {r.cancelled_reason}</div>
                       )}
                     </td>
                     <td data-l="Administrator" className="small">
@@ -358,7 +358,7 @@ export default async function AdminAllocationDetailPage({ params }: { params: Pr
             </p>
             <p className="small"><b>Reason:</b> {c.reason}</p>
             {typeof c.snapshot?.outstanding_principal_cents === 'number' && (c.snapshot.outstanding_principal_cents as number) > 0 && (
-              <p className="small" style={{ color: '#A11D1D' }}>
+              <p className="small" style={{ color: '#FF8A8A' }}>
                 <b>Recorded outstanding liability at closure:</b> {usd(c.snapshot.outstanding_principal_cents as number)} — this was never written off; it remains a permanent part of this closure&apos;s audit record.
               </p>
             )}

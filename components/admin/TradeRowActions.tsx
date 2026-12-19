@@ -82,7 +82,7 @@ export default function TradeRowActions({ tradeId, status, hasEvidence }: Props)
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220 }}>
         <input placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ fontSize: 12 }} />
         <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn btn-line" onClick={reject} disabled={pending || !reason.trim()} style={{ color: '#A11D1D', borderColor: '#A11D1D' }}>Confirm reject</button>
+          <button type="button" className="btn btn-line" onClick={reject} disabled={pending || !reason.trim()} style={{ color: '#FF8A8A', borderColor: '#FF8A8A' }}>Confirm reject</button>
           <button type="button" className="btn btn-line" onClick={() => setMode('none')} disabled={pending}>Cancel</button>
         </div>
         {error && <span className="form-error">{error}</span>}
@@ -94,7 +94,7 @@ export default function TradeRowActions({ tradeId, status, hasEvidence }: Props)
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       <button type="button" className="btn btn-line" onClick={() => setMode('evidence')} disabled={pending}>Add evidence</button>
       <button type="button" className="btn btn-gold" onClick={verify} disabled={pending || !hasEvidence} title={hasEvidence ? undefined : 'Submit evidence first'}>Verify</button>
-      <button type="button" className="btn btn-line" onClick={() => setMode('reject')} disabled={pending} style={{ color: '#A11D1D', borderColor: '#A11D1D' }}>Reject</button>
+      <button type="button" className="btn btn-line" onClick={() => setMode('reject')} disabled={pending} style={{ color: '#FF8A8A', borderColor: '#FF8A8A' }}>Reject</button>
       {error && <span className="form-error">{error}</span>}
     </div>
   );

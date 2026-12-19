@@ -33,14 +33,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
         <div className="card"><span className="small">Package</span><b className="stat">{TIERS[tier]}</b>{tier < 3 && <a className="small" href="/courses">{tier === 0 ? 'Choose a package' : 'Upgrade'}</a>}</div>
         <div className="card"><span className="small">Team members</span><b className="stat">{teamSize}</b><span className="small">across 7 levels</span></div>
-        <div className="card navy" style={{ background: '#0B1B3A', borderColor: '#0B1B3A' }}><span className="small">Available balance</span><b className="stat">{usd(bal?.available_cents)} <small style={{ color: '#E8C766', fontSize: 15 }}>USDT</small></b><span className="small">Pending: {usd(bal?.pending_cents)}</span></div>
+        <div className="card navy" style={{ background: 'rgba(255,255,255,.07)', borderColor: 'rgba(242,183,5,.4)' }}><span className="small">Available balance</span><b className="stat">{usd(bal?.available_cents)} <small style={{ color: '#F2C94C', fontSize: 15 }}>USDT</small></b><span className="small">Pending: {usd(bal?.pending_cents)}</span></div>
         <div className="card"><span className="small">Current rank</span><b className="stat">{rank?.name ?? 'Unranked'}</b><span className="small">Based on monthly team sales</span></div>
       </div>
 
       <div className="card" style={{ gap: 12 }}>
         <label htmlFor="reflink" style={{ fontWeight: 700 }}>Your referral link</label>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          <input id="reflink" readOnly value={link} style={{ flex: '1 1 300px', background: '#F7F5EF' }} />
+          <input id="reflink" readOnly value={link} style={{ flex: '1 1 300px', background: 'rgba(255,255,255,.06)' }} />
           <CopyButton text={link} />
         </div>
         <span className="small">Your code: <b>{profile.referral_code}</b>. People who sign up through this link join your team.</span>

@@ -22,7 +22,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
         <div className="field">
           <label htmlFor="email">Email</label>
-          <input id="email" value={profile.email} readOnly style={{ background: '#F7F5EF' }} />
+          <input id="email" value={profile.email} readOnly style={{ background: 'rgba(255,255,255,.06)' }} />
         </div>
         <div className="field">
           <label htmlFor="trc20_wallet">USDT wallet address (TRC-20)</label>

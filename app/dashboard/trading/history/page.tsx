@@ -91,7 +91,7 @@ export default async function MemberTradingHistoryPage({ searchParams }: { searc
                   <td data-l="Side" style={{ textTransform: 'capitalize' }}>{t.side}</td>
                   <td data-l="Entry">{new Date(t.opened_at).toLocaleString()}</td>
                   <td data-l="Exit">{t.closed_at ? new Date(t.closed_at).toLocaleString() : 'Open'}</td>
-                  <td data-l="Profit/loss" className="num" style={{ color: t.realized_pnl_cents < 0 ? '#A11D1D' : '#2E7D4F' }}>
+                  <td data-l="Profit/loss" className="num" style={{ color: t.realized_pnl_cents < 0 ? '#FF8A8A' : '#6FCF97' }}>
                     {t.realized_pnl_cents < 0 ? '-' : '+'}{usd(Math.abs(t.realized_pnl_cents))}
                   </td>
                   <td data-l="Status"><span className={`badge badge-${t.status}`}>{t.status}</span></td>

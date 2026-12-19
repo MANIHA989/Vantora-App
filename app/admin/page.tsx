@@ -30,7 +30,7 @@ export default async function AdminOverview() {
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
         <div className="card"><span className="small">Members</span><b className="stat">{memberCount ?? 0}</b></div>
         <div className="card"><span className="small">Paid orders</span><b className="stat">{paidOrders ?? 0}</b></div>
-        <div className="card navy" style={{ background: '#0B1B3A', borderColor: '#0B1B3A' }}><span className="small">Total revenue</span><b className="stat">{usd(revenueCents)}</b></div>
+        <div className="card navy" style={{ background: 'rgba(255,255,255,.07)', borderColor: 'rgba(242,183,5,.4)' }}><span className="small">Total revenue</span><b className="stat">{usd(revenueCents)}</b></div>
         <div className="card"><span className="small">Pending withdrawals</span><b className="stat">{pendingWithdrawals ?? 0}</b><span className="small">{usd(pendingWithdrawalCents)} requested</span></div>
       </div>
       <p className="small" style={{ marginTop: 24 }}>

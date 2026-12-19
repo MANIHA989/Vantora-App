@@ -45,7 +45,7 @@ export default function StakingPage() {
       />
 
       {!isDeployed && (
-        <div className="card" style={{ background: '#FFF8E6' }}>
+        <div className="card" style={{ background: 'rgba(242,183,5,.14)' }}>
           <b>Not deployed yet</b>
           <p className="small">
             No staking contract address is configured (<code>NEXT_PUBLIC_STAKING_ADDRESS</code> /{' '}

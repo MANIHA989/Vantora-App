@@ -83,7 +83,7 @@ export default async function MemberTradingOverviewPage() {
             </div>
             <div className="trading-stat light">
               <span className="label">Net posted P&amp;L</span>
-              <span className="value" style={{ color: netPosted < 0 ? '#F2B8B8' : undefined }}>{usd(netPosted)}</span>
+              <span className="value" style={{ color: netPosted < 0 ? '#FF8A8A' : undefined }}>{usd(netPosted)}</span>
               <span className="sub">profit credited minus losses recorded</span>
             </div>
             <div className="trading-stat">

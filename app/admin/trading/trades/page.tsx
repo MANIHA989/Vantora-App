@@ -90,7 +90,7 @@ export default async function TradingTradesPage({ searchParams }: { searchParams
                   <td data-l="Side" style={{ textTransform: 'capitalize' }}>{t.side}</td>
                   <td data-l="Opened">{new Date(t.opened_at).toLocaleString()}</td>
                   <td data-l="Closed">{t.closed_at ? new Date(t.closed_at).toLocaleString() : '-'}</td>
-                  <td data-l="Realized P&L" className="num" style={{ color: t.realized_pnl_cents < 0 ? '#A11D1D' : '#2E7D4F' }}>{usd(t.realized_pnl_cents)}</td>
+                  <td data-l="Realized P&L" className="num" style={{ color: t.realized_pnl_cents < 0 ? '#FF8A8A' : '#6FCF97' }}>{usd(t.realized_pnl_cents)}</td>
                   <td data-l="Status"><span className={`badge badge-${t.status}`}>{t.status}</span></td>
                   <td data-l="Period" className="small">{t.counted_in_period_id ? 'Claimed' : 'Unclaimed'}</td>
                   <td data-l="Action">

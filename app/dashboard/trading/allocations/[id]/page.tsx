@@ -229,7 +229,7 @@ export default async function MemberAllocationDetailPage({ params }: { params: P
                   <td data-l="Period">
                     {c.trading_pnl_periods ? `${new Date(c.trading_pnl_periods.period_start).toLocaleDateString()} – ${new Date(c.trading_pnl_periods.period_end).toLocaleDateString()}` : '-'}
                   </td>
-                  <td data-l="Credited" className="num" style={{ color: c.credited_amount_cents < 0 ? '#A11D1D' : '#2E7D4F' }}>
+                  <td data-l="Credited" className="num" style={{ color: c.credited_amount_cents < 0 ? '#FF8A8A' : '#6FCF97' }}>
                     {c.credited_amount_cents < 0 ? '-' : '+'}{usd(Math.abs(c.credited_amount_cents))}
                   </td>
                   <td data-l="Reference" className="small">{c.ledger_id ? `#${c.ledger_id}` : '-'}</td>

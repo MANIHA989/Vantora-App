@@ -65,7 +65,7 @@ export default async function SetupCheck() {
               {checks.map((c) => (
                 <tr key={c.label}>
                   <td>{c.label}</td>
-                  <td style={{ color: c.ok ? '#2E7D4F' : '#A11D1D', fontWeight: 700 }}>{c.ok ? '✓ OK' : '✗ Fix'}</td>
+                  <td style={{ color: c.ok ? '#6FCF97' : '#FF8A8A', fontWeight: 700 }}>{c.ok ? '✓ OK' : '✗ Fix'}</td>
                   <td className="small">{c.detail}</td>
                 </tr>
               ))}

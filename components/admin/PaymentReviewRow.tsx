@@ -37,7 +37,7 @@ export default function PaymentReviewRow({ id }: { id: number }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220 }}>
         <input placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ fontSize: 12 }} />
         <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn btn-outline" onClick={reject} disabled={pending} style={{ color: '#A11D1D' }}>Confirm reject</button>
+          <button type="button" className="btn btn-outline" onClick={reject} disabled={pending} style={{ color: '#FF8A8A' }}>Confirm reject</button>
           <button type="button" className="btn btn-outline" onClick={() => setShowRejectForm(false)}>Cancel</button>
         </div>
         {error && <span className="form-error">{error}</span>}
@@ -49,7 +49,7 @@ export default function PaymentReviewRow({ id }: { id: number }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-gold" onClick={recheck} disabled={pending}>Recheck with provider</button>
-        <button type="button" className="btn btn-outline" onClick={() => setShowRejectForm(true)} disabled={pending} style={{ color: '#A11D1D' }}>Reject</button>
+        <button type="button" className="btn btn-outline" onClick={() => setShowRejectForm(true)} disabled={pending} style={{ color: '#FF8A8A' }}>Reject</button>
       </div>
       {error && <span className="form-error">{error}</span>}
       {notice && <span className="muted" style={{ fontSize: 12 }}>{notice}</span>}

@@ -202,14 +202,14 @@ export default function PoolCard({
         Pool reward budget: {onChain ? formatUnits(dailyBudget, tokenDecimals) : '…'} {tokenSymbol}/day total
         {!periodActive && <span className="form-error"> — reward period has ended; not currently funded</span>}
       </div>
-      <p className="small" style={{ color: '#6b6b6b' }}>
+      <p className="small" style={{ color: '#9A99A3' }}>
         Your share of that budget depends on your stake vs. everyone else's and changes as people stake or unstake.
         This is not a guaranteed or fixed personal return.
       </p>
 
       <div className="small">Total staked in pool: {onChain ? formatUnits(onChain.totalStaked, tokenDecimals) : '…'} {tokenSymbol}</div>
 
-      <hr style={{ border: 'none', borderTop: '1px solid #eee', margin: '4px 0' }} />
+      <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,.12)', margin: '4px 0' }} />
 
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <div><span className="small">Your staked balance</span><br /><b>{formatUnits(userAmount, tokenDecimals)} {tokenSymbol}</b></div>

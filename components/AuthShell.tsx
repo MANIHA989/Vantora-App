@@ -33,7 +33,7 @@ export function Notice({ kind, children }: { kind: 'error' | 'ok'; children: Rea
     <div
       role={kind === 'error' ? 'alert' : 'status'}
       className="status show"
-      style={kind === 'error' ? { background: '#FBEFEF', borderColor: '#A11D1D', color: '#7A1515' } : undefined}
+      style={kind === 'error' ? { background: 'rgba(161,29,29,.14)', borderColor: '#FF8A8A', color: '#FF8A8A' } : undefined}
     >
       {children}
     </div>

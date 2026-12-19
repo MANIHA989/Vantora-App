@@ -153,7 +153,7 @@ export default async function AdminOrdersPage() {
                     {r.likely_still_in_balance ? (
                       <span className="badge">Still in balance (approx.)</span>
                     ) : (
-                      <span className="badge" style={{ color: '#A11D1D' }}>Likely withdrawn (approx.)</span>
+                      <span className="badge" style={{ color: '#FF8A8A' }}>Likely withdrawn (approx.)</span>
                     )}
                   </td>
                   <td data-l="Action"><CommissionRefundReviewRow id={r.id} /></td>

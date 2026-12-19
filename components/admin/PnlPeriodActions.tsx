@@ -102,7 +102,7 @@ export function PostedPeriodActions({ periodId }: { periodId: string }) {
 
   if (mode === 'none') {
     return (
-      <button type="button" className="btn btn-line" style={{ color: '#A11D1D', borderColor: '#A11D1D' }} onClick={() => setMode('form')}>
+      <button type="button" className="btn btn-line" style={{ color: '#FF8A8A', borderColor: '#FF8A8A' }} onClick={() => setMode('form')}>
         Reverse
       </button>
     );
@@ -113,7 +113,7 @@ export function PostedPeriodActions({ periodId }: { periodId: string }) {
       <p><b>Reversing is a sensitive financial operation.</b> It undoes every credit this period produced, exactly, and frees its trades for a corrected replacement period. A reason is required.</p>
       <input placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} />
       <div style={{ display: 'flex', gap: 6 }}>
-        <button type="button" className="btn btn-line" style={{ color: '#A11D1D', borderColor: '#A11D1D' }} onClick={reverse} disabled={pending || !reason.trim()}>
+        <button type="button" className="btn btn-line" style={{ color: '#FF8A8A', borderColor: '#FF8A8A' }} onClick={reverse} disabled={pending || !reason.trim()}>
           {pending ? 'Reversing…' : 'Yes, reverse this period'}
         </button>
         <button type="button" className="btn btn-line" onClick={() => setMode('none')} disabled={pending}>Cancel</button>

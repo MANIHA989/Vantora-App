@@ -44,9 +44,9 @@ export default async function CommissionsPage() {
       <h1>Commissions</h1>
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', marginBottom: 28 }}>
-        <div className="card navy" style={{ background: '#0B1B3A', borderColor: '#0B1B3A' }}>
+        <div className="card navy" style={{ background: 'rgba(255,255,255,.07)', borderColor: 'rgba(242,183,5,.4)' }}>
           <span className="small">Available balance</span>
-          <b className="stat">{usd(bal?.available_cents)} <small style={{ color: '#E8C766', fontSize: 15 }}>USDT</small></b>
+          <b className="stat">{usd(bal?.available_cents)} <small style={{ color: '#F2C94C', fontSize: 15 }}>USDT</small></b>
           <span className="small">Ready to withdraw</span>
         </div>
         <div className="card">
@@ -114,7 +114,7 @@ export default async function CommissionsPage() {
                   <td data-l="Date">{new Date(l.created_at).toLocaleDateString()}</td>
                   <td data-l="Type" style={{ textTransform: 'capitalize' }}>{l.type.replace('_', ' ')}</td>
                   <td data-l="Note">{l.note ?? '-'}</td>
-                  <td data-l="Amount" style={{ color: l.amount_cents < 0 ? '#A11D1D' : '#2E7D4F' }}>
+                  <td data-l="Amount" style={{ color: l.amount_cents < 0 ? '#FF8A8A' : '#6FCF97' }}>
                     {l.amount_cents < 0 ? '-' : '+'}{usd(Math.abs(l.amount_cents))}
                   </td>
                 </tr>

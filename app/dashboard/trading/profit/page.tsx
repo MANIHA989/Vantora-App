@@ -71,7 +71,7 @@ export default async function MemberProfitHistoryPage() {
                     {c.trading_pnl_periods ? `${new Date(c.trading_pnl_periods.period_start).toLocaleDateString()} – ${new Date(c.trading_pnl_periods.period_end).toLocaleDateString()}` : '-'}
                   </td>
                   <td data-l="Allocation"><a href={`/dashboard/trading/allocations/${c.allocation_id}`}><code>{shortRef(c.allocation_id)}</code></a></td>
-                  <td data-l="Credited" className="num" style={{ color: c.credited_amount_cents < 0 ? '#A11D1D' : '#2E7D4F' }}>
+                  <td data-l="Credited" className="num" style={{ color: c.credited_amount_cents < 0 ? '#FF8A8A' : '#6FCF97' }}>
                     {c.credited_amount_cents < 0 ? '-' : '+'}{usd(Math.abs(c.credited_amount_cents))}
                   </td>
                   <td data-l="Date">{new Date(c.created_at).toLocaleDateString()}</td>

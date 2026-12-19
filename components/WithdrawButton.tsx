@@ -22,7 +22,7 @@ export default function WithdrawButton({ disabled }: { disabled: boolean }) {
     });
   }
 
-  if (done) return <p style={{ color: '#2E7D4F', fontWeight: 600 }}>Withdrawal requested - awaiting admin review.</p>;
+  if (done) return <p style={{ color: '#6FCF97', fontWeight: 600 }}>Withdrawal requested - awaiting admin review.</p>;
 
   return (
     <div>

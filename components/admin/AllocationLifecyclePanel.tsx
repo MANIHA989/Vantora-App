@@ -137,7 +137,7 @@ export default function AllocationLifecyclePanel({
           </button>
         )}
         {!isClosed && (
-          <button className="btn btn-line" type="button" style={{ borderColor: '#A11D1D', color: '#A11D1D' }} onClick={() => setShowForceClose(true)} disabled={pending}>
+          <button className="btn btn-line" type="button" style={{ borderColor: '#FF8A8A', color: '#FF8A8A' }} onClick={() => setShowForceClose(true)} disabled={pending}>
             Force-close (exceptional)
           </button>
         )}
@@ -316,7 +316,7 @@ export default function AllocationLifecyclePanel({
               <input id="force-reason" name="reason" required />
             </div>
             <div className="btns">
-              <button className="btn btn-gold" type="submit" style={{ background: '#A11D1D', color: '#fff' }} disabled={pending}>
+              <button className="btn btn-gold" type="submit" style={{ background: '#FF8A8A', color: '#fff' }} disabled={pending}>
                 I understand - force-close this allocation
               </button>
               <button type="button" className="btn btn-line" onClick={() => setShowForceClose(false)} disabled={pending}>Cancel</button>

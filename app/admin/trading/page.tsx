@@ -107,7 +107,7 @@ export default async function TradingOverviewPage() {
         </div>
         <div className="trading-stat light">
           <span className="label">Outstanding principal</span>
-          <span className="value" style={{ color: totalOutstandingPrincipalCents > 0 ? '#A11D1D' : undefined }}>
+          <span className="value" style={{ color: totalOutstandingPrincipalCents > 0 ? '#FF8A8A' : undefined }}>
             {usd(totalOutstandingPrincipalCents)}
           </span>
           <span className="sub">across every allocation, including closed ones - never written off by force-close</span>

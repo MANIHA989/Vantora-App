@@ -32,9 +32,9 @@ export default async function WithdrawalsPage() {
     <div className="dash-card">
       <h1>Withdrawals</h1>
 
-      <div className="card navy" style={{ background: '#0B1B3A', borderColor: '#0B1B3A', marginBottom: 20, maxWidth: 320 }}>
+      <div className="card navy" style={{ background: 'rgba(255,255,255,.07)', borderColor: 'rgba(242,183,5,.4)', marginBottom: 20, maxWidth: 320 }}>
         <span className="small">Available balance</span>
-        <b className="stat">{usd(bal?.available_cents)} <small style={{ color: '#E8C766', fontSize: 15 }}>USDT</small></b>
+        <b className="stat">{usd(bal?.available_cents)} <small style={{ color: '#F2C94C', fontSize: 15 }}>USDT</small></b>
       </div>
 
       {!profile.trc20_wallet ? (

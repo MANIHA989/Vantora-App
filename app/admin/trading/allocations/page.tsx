@@ -103,10 +103,10 @@ export default async function TradingAllocationsPage({ searchParams }: { searchP
                       <span className="small">{pct}% of {usd(maxProfitCents)} headroom</span>
                       <div className="cap-bar"><span style={{ width: `${pct}%` }} /></div>
                     </td>
-                    <td data-l="Outstanding principal" className="num" style={outstandingPrincipalCents > 0 ? { color: '#A11D1D', fontWeight: 600 } : undefined}>
+                    <td data-l="Outstanding principal" className="num" style={outstandingPrincipalCents > 0 ? { color: '#FF8A8A', fontWeight: 600 } : undefined}>
                       {usd(outstandingPrincipalCents)}
                       {outstandingPrincipalCents > 0 && a.status === 'closed' && (
-                        <div className="small" style={{ color: '#A11D1D' }}>unresolved liability on closed allocation</div>
+                        <div className="small" style={{ color: '#FF8A8A' }}>unresolved liability on closed allocation</div>
                       )}
                     </td>
                     <td data-l="Status"><span className={`badge badge-${a.status}`}>{a.status}</span></td>
