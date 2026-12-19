@@ -65,8 +65,34 @@ img,svg{max-width:100%}
 .pulse-dot{display:inline-block;width:7px;height:7px;border-radius:999px;background:#6FCF97;position:relative}
 @media (prefers-reduced-motion:no-preference){
   .pulse-dot::after{content:"";position:absolute;inset:-4px;border-radius:999px;border:1px solid #6FCF97;animation:vtPulse 1.8s ease-out infinite}
+  .pulse-dot{animation:vtGlow 1.8s ease-in-out infinite}
 }
 @keyframes vtPulse{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes vtGlow{0%,100%{filter:drop-shadow(0 0 2px rgba(111,207,151,.7))}50%{filter:drop-shadow(0 0 7px rgba(111,207,151,1))}}
+
+/* hero quick-stat row: a line of small stat tiles under the hero, read
+   together at a glance rather than one at a time */
+.hero-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--glass-border);border:1px solid var(--glass-border);border-radius:14px;overflow:hidden;margin-top:40px}
+.hero-stat{background:rgba(10,10,16,.6);backdrop-filter:blur(10px);padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.hero-stat b{font:700 20px "Space Grotesk",sans-serif;color:var(--white)}
+.hero-stat span{font-size:12.5px;color:var(--muted)}
+
+/* trending list card: compact rows with a small trailing badge, read top
+   to bottom rather than browsed as cards */
+.trend-card{background:var(--surface);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:2px}
+.trend-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--glass-border);text-decoration:none;color:inherit;transition:color .2s cubic-bezier(.2,.8,.2,1)}
+.trend-row:last-child{border-bottom:0}
+.trend-row:hover{color:var(--gold)}
+.trend-row .badge{font:700 11px "Space Grotesk",sans-serif;color:var(--muted);background:rgba(255,255,255,.06);border-radius:999px;padding:3px 9px;white-space:nowrap}
+
+/* quick-jump tab row: visually identical to .view-tabs but plain anchor
+   links, used where the destinations are separate pages rather than panels */
+.jump-tabs{display:flex;gap:4px;border-bottom:1px solid var(--glass-border);margin-bottom:28px;overflow-x:auto}
+.jump-tab{padding:0 4px 12px;color:var(--muted);text-decoration:none;font:700 14px Inter,sans-serif;white-space:nowrap;position:relative;transition:color .2s cubic-bezier(.2,.8,.2,1)}
+.jump-tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--gold);opacity:0;transition:opacity .2s cubic-bezier(.2,.8,.2,1)}
+.jump-tab:hover{color:var(--ink)}
+.jump-tab[aria-current=page]{color:var(--ink)}
+.jump-tab[aria-current=page]::after{opacity:1}
 .btn-navy{background:var(--surface-strong);color:var(--white);border-color:var(--glass-border);backdrop-filter:blur(14px)}
 
 /* nav link underline: grows in on hover/focus rather than a flat color swap */
@@ -95,11 +121,17 @@ img,svg{max-width:100%}
    preview card */
 .hero-divider{width:100%;height:28px;margin:18px 0;overflow:visible}
 .hero-divider path.pulse-track{fill:none;stroke:var(--glass-border);stroke-width:1.5px}
-.hero-divider path.pulse-spark{fill:none;stroke:var(--gold);stroke-width:3px;stroke-linecap:round;stroke-dasharray:14,640;stroke-dashoffset:14px;opacity:0}
+.hero-divider path.pulse-spark{fill:none;stroke:var(--gold);stroke-width:4px;stroke-linecap:round;stroke-dasharray:22,640;stroke-dashoffset:22px;opacity:0;filter:drop-shadow(0 0 6px var(--gold))}
 @media (prefers-reduced-motion:no-preference){
-  .hero-divider path.pulse-spark{animation:vtSparkPass 5s linear infinite}
+  .hero-divider path.pulse-spark{animation:vtSparkPass 3.2s linear infinite}
 }
-@keyframes vtSparkPass{0%{stroke-dashoffset:14px;opacity:0}.5%{opacity:1}72%{stroke-dashoffset:-626px;opacity:1}72.1%,100%{stroke-dashoffset:-626px;opacity:0}}
+@keyframes vtSparkPass{0%{stroke-dashoffset:22px;opacity:0}.5%{opacity:1}72%{stroke-dashoffset:-626px;opacity:1}72.1%,100%{stroke-dashoffset:-626px;opacity:0}}
+
+/* nav search pill */
+.nav-search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--glass-border);border-radius:999px;padding:8px 14px;color:var(--muted);font-size:14px;min-width:170px}
+.nav-search svg{flex:none;opacity:.8}
+.nav-search input{background:none;border:0;color:var(--ink);font:inherit;width:100%;outline:none}
+.nav-search input::placeholder{color:var(--muted)}
 
 /* ink-fill accent word: the word starts as an outline and fills solid gold
    over ~1.25s on load, then its outline snaps off */
@@ -154,7 +186,7 @@ img,svg{max-width:100%}
 .hero h1{color:var(--white);margin:6px 0 18px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--glass-border);background:var(--surface);backdrop-filter:blur(12px);border-radius:999px;color:#E6C25A;font-size:13px;font-weight:600}
 .lesson-card{background:var(--surface);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--ink);border:1px solid var(--glass-border);border-radius:16px;padding:24px;box-shadow:0 30px 70px -30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:14px}
-.lesson-card .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.lesson-card .meta,.trend-card .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .chart{border-radius:10px;width:100%;height:auto;display:block;border:1px solid var(--glass-border);box-shadow:inset 0 0 40px rgba(242,183,5,.05)}
 
 /* hero dashboard-preview card (homepage) */
