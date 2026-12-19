@@ -75,4 +75,25 @@
   // Footer year
   const y = document.querySelector('#year');
   if (y) y.textContent = String(new Date().getFullYear());
+
+  // Scroll reveal: sections/cards fade + rise into place as they enter the
+  // viewport, instead of just appearing. Skipped entirely for anyone who
+  // prefers reduced motion - everything just shows up immediately.
+  const prefersMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  if (prefersMotion && 'IntersectionObserver' in window) {
+    const targets = document.querySelectorAll('.band:not(.hero) .card, .band:not(.hero) .price, .signal-card, details.qa, .band:not(.hero) .section-head');
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          io.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    targets.forEach((el, i) => {
+      el.classList.add('reveal');
+      el.style.transitionDelay = (i % 4) * 60 + 'ms';
+      io.observe(el);
+    });
+  }
 }
